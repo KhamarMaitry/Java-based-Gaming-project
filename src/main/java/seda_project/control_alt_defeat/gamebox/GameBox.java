@@ -22,7 +22,7 @@ public class GameBox extends Application {
         stage.show();
         stage.setOnCloseRequest(_ -> cleanExit());
 
-        final var fxmlUrl = GameBox.class.getResource("/MyView.fxml");
+        final var fxmlUrl = GameBox.class.getResource("/MainMenu.fxml");
         final var loader = new FXMLLoader(fxmlUrl);
         final var mainMenuScene = new Scene(loader.load(), 800, 600);
         stage.setScene(mainMenuScene);
