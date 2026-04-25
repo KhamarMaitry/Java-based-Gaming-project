@@ -8,7 +8,7 @@ public class Launcher {
 
     private static final Logger logger = LoggerFactory.getLogger(Launcher.class);
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         logger.debug("Starting application");
         Application.launch(GameBox.class, args);
     }
