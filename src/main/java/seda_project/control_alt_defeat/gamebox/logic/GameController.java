@@ -42,7 +42,7 @@ public class GameController implements NetworkListener {
     public void setView(GameView view) {
         this.view = view;
     }
-    
+
     public GameState getGameState() {
         return gameState;
     }
@@ -50,12 +50,12 @@ public class GameController implements NetworkListener {
     public void startNewGame(int deckSize, int matchSizeK) {
         this.gameState = new GameState();
         this.gameState.setMatchSizeK(matchSizeK);
-        
+
         // Generate deck
         int numGroups = deckSize / matchSizeK;
         List<Card> deck = new ArrayList<>();
         int idCounter = 0;
-        
+
         for (int group = 0; group < numGroups; group++) {
             for (int k = 0; k < matchSizeK; k++) {
                 deck.add(new Card(idCounter++, group));
@@ -63,40 +63,53 @@ public class GameController implements NetworkListener {
         }
         Collections.shuffle(deck);
         this.gameState.setCards(deck);
-        
+
         if (!isLocalMode && networkManager != null && networkManager.isServer()) {
             networkManager.sendMessage(new ConfigMessage(deckSize, matchSizeK));
             networkManager.sendMessage(new SyncStateMessage(gameState));
         }
-        
+
         updateView();
     }
 
     public void handleCardClick(int cardId) {
         if (gameState == null || gameState.isGameOver() || gameState.isConnectionLost()) return;
-        
+
         // Check turn
         if (!isLocalMode) {
             if (isPlayer1 != gameState.isPlayer1Turn()) return; // Not your turn
         }
-        
+
+        if (isLocalMode || (networkManager != null && networkManager.isServer())) {
+            // Process locally immediately if local mode or if we are the Server
+            if (processCardFlip(cardId)) {
+                if (!isLocalMode && networkManager != null && networkManager.isServer()) {
+                    networkManager.sendMessage(new SyncStateMessage(gameState));
+                }
+            }
+        } else {
+            // Client: Just send intention to Server, do not process locally yet
+            if (networkManager != null) {
+                networkManager.sendMessage(new CardFlipMessage(cardId, isPlayer1));
+            }
+        }
+    }
+
+    private boolean processCardFlip(int cardId) {
         Card card = gameState.getCardById(cardId);
-        if (card == null || card.getState() != Card.State.FACE_DOWN) return;
-        
+        if (card == null || card.getState() != Card.State.FACE_DOWN) return false;
+
         // Cannot open more than K cards
-        if (gameState.getActiveFlippedCardIds().size() >= gameState.getMatchSizeK()) return;
+        if (gameState.getActiveFlippedCardIds().size() >= gameState.getMatchSizeK()) return false;
 
         // Process flip locally
         card.setState(Card.State.FACE_UP);
         gameState.getActiveFlippedCardIds().add(cardId);
-        
+
         updateView();
-        
-        if (!isLocalMode && networkManager != null) {
-            networkManager.sendMessage(new CardFlipMessage(cardId, isPlayer1));
-        }
-        
+
         checkMatch();
+        return true;
     }
 
     private void checkMatch() {
@@ -125,7 +138,7 @@ public class GameController implements NetworkListener {
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
-                    Platform.runLater(() -> {
+                    runOnUIThread(() -> {
                         processMatchLogic(false);
                     });
                 }).start();
@@ -135,13 +148,13 @@ public class GameController implements NetworkListener {
 
     private void processMatchLogic(boolean allMatch) {
         if (gameState.getActiveFlippedCardIds().size() != gameState.getMatchSizeK()) return;
-        
+
         List<Card> flippedCards = new ArrayList<>();
-        
+
         for (int id : gameState.getActiveFlippedCardIds()) {
             flippedCards.add(gameState.getCardById(id));
         }
-        
+
         if (allMatch) {
             for (Card c : flippedCards) {
                 c.setState(Card.State.MATCHED);
@@ -159,15 +172,15 @@ public class GameController implements NetworkListener {
             // Switch turn
             gameState.setPlayer1Turn(!gameState.isPlayer1Turn());
         }
-        
+
         gameState.getActiveFlippedCardIds().clear();
-        
+
         checkGameOver();
-        
+
         if (!isLocalMode && networkManager != null && networkManager.isServer()) {
             networkManager.sendMessage(new SyncStateMessage(gameState));
         }
-        
+
         updateView();
     }
 
@@ -193,34 +206,24 @@ public class GameController implements NetworkListener {
 
     private void updateView() {
         if (view != null) {
-            Platform.runLater(() -> view.updateState(gameState));
+            runOnUIThread(() -> view.updateState(gameState));
         }
     }
 
     @Override
     public void onMessageReceived(NetworkMessage message) {
-        Platform.runLater(() -> {
+        runOnUIThread(() -> {
             if (message instanceof SyncStateMessage) {
                 this.gameState = ((SyncStateMessage) message).getGameState();
                 updateView();
             } else if (message instanceof CardFlipMessage) {
                 CardFlipMessage msg = (CardFlipMessage) message;
-                // Client received server's flip? Or Server received Client's flip?
-                // Server processes the flip if it's from the active player.
-                // Client shouldn't process client flips if they rely on SyncStateMessage, but
-                // to make it smooth, we can handle it directly.
-                if (networkManager.isServer()) {
+                // Only the Server should process CardFlipMessages from the Client
+                if (!isLocalMode && networkManager != null && networkManager.isServer()) {
                     if (gameState.isPlayer1Turn() == msg.isPlayer1()) {
-                        handleCardClick(msg.getCardId());
-                    }
-                } else {
-                    // It's a client. Wait, Client gets SyncStateMessage from server usually.
-                    // But if server sends FlipMessage, client can show it immediately.
-                    Card c = gameState.getCardById(msg.getCardId());
-                    if (c != null && c.getState() == Card.State.FACE_DOWN) {
-                        c.setState(Card.State.FACE_UP);
-                        gameState.getActiveFlippedCardIds().add(msg.getCardId());
-                        updateView();
+                        if (processCardFlip(msg.getCardId())) {
+                            networkManager.sendMessage(new SyncStateMessage(gameState));
+                        }
                     }
                 }
             } else if (message instanceof ConfigMessage) {
@@ -232,12 +235,16 @@ public class GameController implements NetworkListener {
 
     @Override
     public void onConnected() {
-        // Nothing special to do here, wait for host to start game
+        if (!isLocalMode && networkManager != null && networkManager.isServer() && gameState != null) {
+            // When the client finally connects, send them the board!
+            networkManager.sendMessage(new ConfigMessage(gameState.getCards().size(), gameState.getMatchSizeK()));
+            networkManager.sendMessage(new SyncStateMessage(gameState));
+        }
     }
 
     @Override
     public void onDisconnected() {
-        Platform.runLater(() -> {
+        runOnUIThread(() -> {
             if (gameState != null) {
                 gameState.setConnectionLost(true);
             }
@@ -246,5 +253,13 @@ public class GameController implements NetworkListener {
                 updateView();
             }
         });
+    }
+
+    private void runOnUIThread(Runnable action) {
+        try {
+            Platform.runLater(action);
+        } catch (IllegalStateException e) {
+            action.run();
+        }
     }
 }
