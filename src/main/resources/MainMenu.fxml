@@ -10,12 +10,12 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 
-<VBox alignment="CENTER" spacing="15.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="seda_project.control_alt_defeat.gamebox.ui.MainMenuController">
+<VBox alignment="CENTER" spacing="25.0" styleClass="main-menu-root" stylesheets="@styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="seda_project.control_alt_defeat.gamebox.ui.MainMenuController">
     <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+        <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
     </padding>
 
-    <Label text="Memory Masters" style="-fx-font-size: 24px; -fx-font-weight: bold;" />
+    <Label styleClass="title-label" text="Memory Masters" />
     
     <HBox alignment="CENTER" spacing="20.0">
         <RadioButton fx:id="localModeRadio" selected="true" text="Local Mode">
@@ -26,33 +26,35 @@
         <RadioButton fx:id="networkModeRadio" text="Network Mode" toggleGroup="$modeGroup" />
     </HBox>
 
-    <VBox fx:id="networkConfigBox" alignment="CENTER" spacing="10.0" disable="true">
-        <HBox alignment="CENTER" spacing="10.0">
-            <RadioButton fx:id="hostRadio" selected="true" text="Host">
+    <VBox fx:id="networkConfigBox" alignment="CENTER" disable="true" spacing="15.0" styleClass="config-box">
+        <Label styleClass="subtitle-label" text="Network Settings" />
+        <HBox alignment="CENTER" spacing="20.0">
+            <RadioButton fx:id="hostRadio" selected="true" text="Host Game">
                 <toggleGroup>
                     <ToggleGroup fx:id="networkRoleGroup" />
                 </toggleGroup>
             </RadioButton>
-            <RadioButton fx:id="joinRadio" text="Join" toggleGroup="$networkRoleGroup" />
+            <RadioButton fx:id="joinRadio" text="Join Game" toggleGroup="$networkRoleGroup" />
         </HBox>
         <HBox alignment="CENTER" spacing="10.0">
             <Label text="IP Address (Join):" />
-            <TextField fx:id="ipAddressField" text="127.0.0.1" disable="true" />
+            <TextField fx:id="ipAddressField" disable="true" promptText="e.g. 127.0.0.1" text="127.0.0.1" />
         </HBox>
     </VBox>
 
-    <VBox fx:id="gameConfigBox" alignment="CENTER" spacing="10.0">
-        <HBox alignment="CENTER" spacing="10.0">
+    <VBox fx:id="gameConfigBox" alignment="CENTER" spacing="15.0" styleClass="config-box">
+        <Label styleClass="subtitle-label" text="Game Rules" />
+        <HBox alignment="CENTER" spacing="20.0">
             <Label text="Total Cards:" />
             <ComboBox fx:id="deckSizeCombo" />
         </HBox>
-        <HBox alignment="CENTER" spacing="10.0">
+        <HBox alignment="CENTER" spacing="20.0">
             <Label text="Cards per Match (K):" />
             <ComboBox fx:id="matchSizeCombo" />
         </HBox>
     </VBox>
 
-    <Button fx:id="startBtn" onAction="#onStartClick" text="Start Game" style="-fx-font-size: 16px; -fx-padding: 10 20 10 20;"/>
+    <Button fx:id="startBtn" onAction="#onStartClick" styleClass="action-button" text="Start Game" />
     
-    <Label fx:id="statusLabel" textFill="red" />
+    <Label fx:id="statusLabel" textFill="#ff4c4c" />
 </VBox>
