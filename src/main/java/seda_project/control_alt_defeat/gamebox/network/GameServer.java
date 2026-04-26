@@ -1,12 +1,13 @@
 package seda_project.control_alt_defeat.gamebox.network;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class GameServer implements NetworkManager {
     private static final Logger logger = LoggerFactory.getLogger(GameServer.class);

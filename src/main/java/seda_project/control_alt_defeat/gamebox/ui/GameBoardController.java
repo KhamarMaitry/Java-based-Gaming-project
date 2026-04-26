@@ -1,18 +1,14 @@
 package seda_project.control_alt_defeat.gamebox.ui;
 
-import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
-import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.TilePane;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 import javafx.scene.layout.StackPane;
-import javafx.scene.text.Font;
+import javafx.scene.layout.TilePane;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import seda_project.control_alt_defeat.gamebox.logic.GameController;
@@ -81,13 +77,30 @@ public class GameBoardController implements GameController.GameView {
         player1ScoreLabel.setText("Player 1: " + state.getPlayer1Score());
         player2ScoreLabel.setText("Player 2: " + state.getPlayer2Score());
 
+        player1ScoreLabel.getStyleClass().removeAll("score-label", "player1-score-active");
+        player2ScoreLabel.getStyleClass().removeAll("score-label", "player2-score-active");
+        turnLabel.getStyleClass().removeAll("turn-label", "player1-turn-label", "player2-turn-label");
+
         if (state.isGameOver()) {
             turnLabel.setText("Game Over! Winner: " + state.getWinner());
+            turnLabel.getStyleClass().add("turn-label");
+            player1ScoreLabel.getStyleClass().add("score-label");
+            player2ScoreLabel.getStyleClass().add("score-label");
             if (isLocalMode || isHost) {
                 restartBtn.setDisable(false);
             }
         } else {
-            turnLabel.setText(state.isPlayer1Turn() ? "Player 1's Turn" : "Player 2's Turn");
+            if (state.isPlayer1Turn()) {
+                turnLabel.setText("Player 1's Turn");
+                turnLabel.getStyleClass().add("player1-turn-label");
+                player1ScoreLabel.getStyleClass().add("player1-score-active");
+                player2ScoreLabel.getStyleClass().add("score-label");
+            } else {
+                turnLabel.setText("Player 2's Turn");
+                turnLabel.getStyleClass().add("player2-turn-label");
+                player1ScoreLabel.getStyleClass().add("score-label");
+                player2ScoreLabel.getStyleClass().add("player2-score-active");
+            }
             restartBtn.setDisable(true);
         }
 
@@ -115,32 +128,39 @@ public class GameBoardController implements GameController.GameView {
 
         for (Card card : state.getCards()) {
             StackPane cardView = new StackPane();
-            cardView.setPrefSize(80, 100);
+            cardView.setPrefSize(90, 120);
+            cardView.getStyleClass().add("card-container");
 
-            Rectangle bg = new Rectangle(80, 100);
-            bg.setArcWidth(10);
-            bg.setArcHeight(10);
+            Rectangle bg = new Rectangle(90, 120);
+            bg.setArcWidth(15);
+            bg.setArcHeight(15);
 
             Text text = new Text();
-            text.setFont(Font.font(24));
+            text.getStyleClass().add("card-text");
 
             if (card.getState() == Card.State.FACE_DOWN) {
-                bg.setFill(Color.DARKBLUE);
+                bg.getStyleClass().add("card-background");
                 text.setText("");
-            } else {
-                bg.setFill(Color.LIGHTGRAY);
-                text.setText(String.valueOf(card.getSymbol()));
-                if (card.getState() == Card.State.MATCHED) {
-                    bg.setFill(Color.LIGHTGREEN);
+                
+                // Only add hover effects and click listeners if game is active
+                if (!state.isGameOver() && !state.isConnectionLost()) {
+                    cardView.setOnMouseEntered(e -> bg.getStyleClass().add("card-background-hover"));
+                    cardView.setOnMouseExited(e -> bg.getStyleClass().remove("card-background-hover"));
+                    cardView.setOnMouseClicked(e -> gameController.handleCardClick(card.getId()));
+                } else {
+                    cardView.setStyle("-fx-cursor: default;");
                 }
+            } else {
+                if (card.getState() == Card.State.MATCHED) {
+                    bg.getStyleClass().add("card-matched");
+                } else {
+                    bg.getStyleClass().add("card-face-up");
+                }
+                text.setText(String.valueOf(card.getSymbol()));
+                cardView.setStyle("-fx-cursor: default;");
             }
 
             cardView.getChildren().addAll(bg, text);
-            
-            if (card.getState() == Card.State.FACE_DOWN && !state.isGameOver() && !state.isConnectionLost()) {
-                cardView.setOnMouseClicked(e -> gameController.handleCardClick(card.getId()));
-                cardView.setStyle("-fx-cursor: hand;");
-            }
 
             cardsPane.getChildren().add(cardView);
         }
