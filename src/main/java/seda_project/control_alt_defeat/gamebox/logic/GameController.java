@@ -138,7 +138,7 @@ public class GameController implements NetworkListener {
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
-                    runOnUIThread(() -> {
+                    Platform.runLater(() -> {
                         processMatchLogic(false);
                     });
                 }).start();
@@ -206,13 +206,13 @@ public class GameController implements NetworkListener {
 
     private void updateView() {
         if (view != null) {
-            runOnUIThread(() -> view.updateState(gameState));
+            Platform.runLater(() -> view.updateState(gameState));
         }
     }
 
     @Override
     public void onMessageReceived(NetworkMessage message) {
-        runOnUIThread(() -> {
+        Platform.runLater(() -> {
             if (message instanceof SyncStateMessage) {
                 this.gameState = ((SyncStateMessage) message).getGameState();
                 updateView();
@@ -244,7 +244,7 @@ public class GameController implements NetworkListener {
 
     @Override
     public void onDisconnected() {
-        runOnUIThread(() -> {
+        Platform.runLater(() -> {
             if (gameState != null) {
                 gameState.setConnectionLost(true);
             }
@@ -253,13 +253,5 @@ public class GameController implements NetworkListener {
                 updateView();
             }
         });
-    }
-
-    private void runOnUIThread(Runnable action) {
-        try {
-            Platform.runLater(action);
-        } catch (IllegalStateException e) {
-            action.run();
-        }
     }
 }
