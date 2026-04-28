@@ -1,7 +1,5 @@
 package seda_project.control_alt_defeat.gamebox.logic;
 
-import javafx.application.Platform;
-
 import org.junit.jupiter.api.Test;
 import seda_project.control_alt_defeat.gamebox.model.Card;
 import seda_project.control_alt_defeat.gamebox.model.GameState;
@@ -11,15 +9,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class GameControllerTest {
-
-    @org.junit.jupiter.api.BeforeAll
-    public static void initJavaFX() {
-        try {
-            Platform.startup(() -> {});
-        } catch (IllegalStateException e) {
-            // JavaFX already initialized
-        }
-    }
 
     @Test
     public void testStartNewGame() {
@@ -62,7 +51,7 @@ public class GameControllerTest {
         controller.handleCardClick(cardId2);
 
         // Wait for the match delay thread to complete
-        Thread.sleep(2000);
+        Thread.sleep(1500);
 
         // They should be matched and Player 1 should have 1 point
         assertEquals(Card.State.MATCHED, state.getCardById(cardId1).getState());
@@ -97,7 +86,7 @@ public class GameControllerTest {
         controller.handleCardClick(cardId2);
 
         // Wait for the match delay thread to complete
-        Thread.sleep(2000);
+        Thread.sleep(1500);
 
         // They should be face down and turn passed to Player 2
         assertEquals(Card.State.FACE_DOWN, state.getCardById(cardId1).getState());
