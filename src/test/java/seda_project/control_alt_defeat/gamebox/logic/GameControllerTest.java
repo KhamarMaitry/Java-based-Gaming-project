@@ -33,23 +33,23 @@ public class GameControllerTest {
 
         GameState state = controller.getGameState();
         List<Card> cards = state.getCards();
-        
+
         // Find two cards with the same symbol
         int targetSymbol = cards.get(0).getSymbol();
         int cardId1 = cards.get(0).getId();
         int cardId2 = -1;
-        
+
         for (int i = 1; i < cards.size(); i++) {
             if (cards.get(i).getSymbol() == targetSymbol) {
                 cardId2 = cards.get(i).getId();
                 break;
             }
         }
-        
+
         // Select the two matching cards
         controller.handleCardClick(cardId1);
         controller.handleCardClick(cardId2);
-        
+
         // Wait for the match delay thread to complete
         Thread.sleep(1500);
 
@@ -60,7 +60,7 @@ public class GameControllerTest {
         assertEquals(0, state.getPlayer2Score());
         assertTrue(state.isPlayer1Turn()); // Turn remains
     }
-    
+
     @Test
     public void testMismatchLogic() throws InterruptedException {
         GameController controller = new GameController(true, true);
@@ -68,23 +68,23 @@ public class GameControllerTest {
 
         GameState state = controller.getGameState();
         List<Card> cards = state.getCards();
-        
+
         // Find two cards with different symbols
         int cardId1 = cards.get(0).getId();
         int targetSymbol = cards.get(0).getSymbol();
         int cardId2 = -1;
-        
+
         for (int i = 1; i < cards.size(); i++) {
             if (cards.get(i).getSymbol() != targetSymbol) {
                 cardId2 = cards.get(i).getId();
                 break;
             }
         }
-        
+
         // Select the two mismatching cards
         controller.handleCardClick(cardId1);
         controller.handleCardClick(cardId2);
-        
+
         // Wait for the match delay thread to complete
         Thread.sleep(1500);
 

@@ -21,7 +21,7 @@ public class MainMenuController {
     @FXML private TextField ipAddressField;
     @FXML private VBox gameConfigBox;
     @FXML private ComboBox<Integer> deckSizeCombo;
-    @FXML private ComboBox<Integer> matchSizeCombo;
+    @FXML private TextField matchSizeField;
     @FXML private Button startBtn;
     @FXML private Label statusLabel;
 
@@ -37,35 +37,45 @@ public class MainMenuController {
             startBtn.setText(newVal ? "Join Game" : "Start Game");
         });
 
-        deckSizeCombo.getItems().addAll(15, 30, 45);
-        deckSizeCombo.getSelectionModel().select(1); // Select 30 by default
-
-        deckSizeCombo.valueProperty().addListener((obs, oldVal, newVal) -> {
-            updateMatchSizeOptions(newVal);
+        matchSizeField.textProperty().addListener((obs, oldVal, newVal) -> {
+            updateDeckSizeOptions(newVal);
         });
 
-        // Initialize K options based on 30
-        updateMatchSizeOptions(30);
+        // Initialize default
+        matchSizeField.setText("2");
     }
 
-    private void updateMatchSizeOptions(Integer deckSize) {
-        if (deckSize == null) return;
-        
-        Integer currentSelected = matchSizeCombo.getValue();
-        matchSizeCombo.getItems().clear();
-        
-        List<Integer> validK = new ArrayList<>();
-        for (int k = 2; k <= 6; k++) {
-            if (deckSize % k == 0) {
-                validK.add(k);
+    private void updateDeckSizeOptions(String kStr) {
+        try {
+            int k = Integer.parseInt(kStr);
+            if (k < 1 || k > 45) {
+                return;
             }
-        }
-        
-        matchSizeCombo.getItems().addAll(validK);
-        if (currentSelected != null && validK.contains(currentSelected)) {
-            matchSizeCombo.getSelectionModel().select(currentSelected);
-        } else if (!validK.isEmpty()) {
-            matchSizeCombo.getSelectionModel().select(0);
+            
+            Integer currentSelected = deckSizeCombo.getValue();
+            deckSizeCombo.getItems().clear();
+            
+            List<Integer> validDeckSizes = new ArrayList<>();
+            int maxI = 45 / k;
+            if (maxI >= 1) {
+                validDeckSizes.add(k * 1); // Lowest multiple
+                if (maxI >= 2) {
+                    if (maxI >= 3) {
+                        int midI = (1 + maxI) / 2;
+                        validDeckSizes.add(k * midI); // Average multiple
+                    }
+                    validDeckSizes.add(k * maxI); // Highest multiple
+                }
+            }
+            
+            deckSizeCombo.getItems().addAll(validDeckSizes);
+            if (currentSelected != null && validDeckSizes.contains(currentSelected)) {
+                deckSizeCombo.getSelectionModel().select(currentSelected);
+            } else if (!validDeckSizes.isEmpty()) {
+                deckSizeCombo.getSelectionModel().select(0);
+            }
+        } catch (NumberFormatException e) {
+            // ignore invalid input
         }
     }
 
@@ -75,10 +85,15 @@ public class MainMenuController {
         boolean isHost = hostRadio.isSelected();
         String ip = ipAddressField.getText();
         Integer deckSize = deckSizeCombo.getValue();
-        Integer matchSizeK = matchSizeCombo.getValue();
+        Integer matchSizeK = null;
+        try {
+            matchSizeK = Integer.parseInt(matchSizeField.getText());
+        } catch (NumberFormatException e) {
+            // Handled below
+        }
 
-        if (deckSize == null || matchSizeK == null) {
-            statusLabel.setText("Please select deck size and K value.");
+        if (deckSize == null || matchSizeK == null || matchSizeK < 1 || matchSizeK > 45) {
+            statusLabel.setText("Please select valid deck size and K value (1-45).");
             return;
         }
 
