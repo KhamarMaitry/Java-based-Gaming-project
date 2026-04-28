@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import javafx.application.Platform;
 import seda_project.control_alt_defeat.gamebox.model.Card;
 import seda_project.control_alt_defeat.gamebox.model.GameState;
 import seda_project.control_alt_defeat.gamebox.network.CardFlipMessage;
@@ -138,9 +137,7 @@ public class GameController implements NetworkListener {
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                     }
-                    Platform.runLater(() -> {
-                        processMatchLogic(false);
-                    });
+                    processMatchLogic(false);
                 }).start();
             }
         }
@@ -206,31 +203,27 @@ public class GameController implements NetworkListener {
 
     private void updateView() {
         if (view != null) {
-            Platform.runLater(() -> view.updateState(gameState));
+            view.updateState(gameState);
         }
     }
 
     @Override
     public void onMessageReceived(NetworkMessage message) {
-        Platform.runLater(() -> {
-            if (message instanceof SyncStateMessage) {
-                this.gameState = ((SyncStateMessage) message).getGameState();
-                updateView();
-            } else if (message instanceof CardFlipMessage) {
-                CardFlipMessage msg = (CardFlipMessage) message;
-                // Only the Server should process CardFlipMessages from the Client
-                if (!isLocalMode && networkManager != null && networkManager.isServer()) {
-                    if (gameState.isPlayer1Turn() == msg.isPlayer1()) {
-                        if (processCardFlip(msg.getCardId())) {
-                            networkManager.sendMessage(new SyncStateMessage(gameState));
-                        }
+        if (message instanceof SyncStateMessage) {
+            this.gameState = ((SyncStateMessage) message).getGameState();
+            updateView();
+        } else if (message instanceof CardFlipMessage) {
+            CardFlipMessage msg = (CardFlipMessage) message;
+            if (!isLocalMode && networkManager != null && networkManager.isServer()) {
+                if (gameState.isPlayer1Turn() == msg.isPlayer1()) {
+                    if (processCardFlip(msg.getCardId())) {
+                        networkManager.sendMessage(new SyncStateMessage(gameState));
                     }
                 }
-            } else if (message instanceof ConfigMessage) {
-                ConfigMessage msg = (ConfigMessage) message;
-                // Client receives this when game starts. It will follow up with SyncStateMessage anyway.
             }
-        });
+        } else if (message instanceof ConfigMessage) {
+            ConfigMessage msg = (ConfigMessage) message;
+        }
     }
 
     @Override
@@ -244,14 +237,12 @@ public class GameController implements NetworkListener {
 
     @Override
     public void onDisconnected() {
-        Platform.runLater(() -> {
-            if (gameState != null) {
-                gameState.setConnectionLost(true);
-            }
-            if (view != null) {
-                view.onConnectionLost();
-                updateView();
-            }
-        });
+        if (gameState != null) {
+            gameState.setConnectionLost(true);
+        }
+        if (view != null) {
+            view.onConnectionLost();
+            updateView();
+        }
     }
 }
