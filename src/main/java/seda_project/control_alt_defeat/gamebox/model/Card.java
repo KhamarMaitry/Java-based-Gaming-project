@@ -3,7 +3,6 @@ package seda_project.control_alt_defeat.gamebox.model;
 import java.io.Serializable;
 
 public class Card implements Serializable {
-    private static final long serialVersionUID = 1L;
 
     public enum State {
         FACE_DOWN, FACE_UP, MATCHED
@@ -46,14 +45,5 @@ public class Card implements Serializable {
     @Override
     public int hashCode() {
         return id;
-    }
-
-    @Override
-    public String toString() {
-        return "Card{" +
-                "id=" + id +
-                ", symbol=" + symbol +
-                ", state=" + state +
-                '}';
     }
 }

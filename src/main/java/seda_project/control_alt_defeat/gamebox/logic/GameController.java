@@ -8,7 +8,6 @@ import javafx.application.Platform;
 import seda_project.control_alt_defeat.gamebox.model.Card;
 import seda_project.control_alt_defeat.gamebox.model.GameState;
 import seda_project.control_alt_defeat.gamebox.network.CardFlipMessage;
-import seda_project.control_alt_defeat.gamebox.network.ConfigMessage;
 import seda_project.control_alt_defeat.gamebox.network.NetworkListener;
 import seda_project.control_alt_defeat.gamebox.network.NetworkManager;
 import seda_project.control_alt_defeat.gamebox.network.NetworkMessage;
@@ -65,7 +64,6 @@ public class GameController implements NetworkListener {
         this.gameState.setCards(deck);
 
         if (!isLocalMode && networkManager != null && networkManager.isServer()) {
-            networkManager.sendMessage(new ConfigMessage(deckSize, matchSizeK));
             networkManager.sendMessage(new SyncStateMessage(gameState));
         }
 
@@ -99,109 +97,72 @@ public class GameController implements NetworkListener {
         Card card = gameState.getCardById(cardId);
         if (card == null || card.getState() != Card.State.FACE_DOWN) return false;
 
-        // Cannot open more than K cards
+        // Limit to K cards
         if (gameState.getActiveFlippedCardIds().size() >= gameState.getMatchSizeK()) return false;
 
-        // Process flip locally
         card.setState(Card.State.FACE_UP);
         gameState.getActiveFlippedCardIds().add(cardId);
-
         updateView();
 
-        checkMatch();
-        return true;
-    }
-
-    private void checkMatch() {
+        // Check for match if K cards are open
         if (gameState.getActiveFlippedCardIds().size() == gameState.getMatchSizeK()) {
-            // Check if it's a match right now
-            int firstSymbol = -1;
             boolean allMatch = true;
+            int firstSymbol = gameState.getCardById(gameState.getActiveFlippedCardIds().get(0)).getSymbol();
+            
             for (int id : gameState.getActiveFlippedCardIds()) {
-                Card c = gameState.getCardById(id);
-                if (firstSymbol == -1) {
-                    firstSymbol = c.getSymbol();
-                } else if (firstSymbol != c.getSymbol()) {
+                if (gameState.getCardById(id).getSymbol() != firstSymbol) {
                     allMatch = false;
                     break;
                 }
             }
 
             if (allMatch) {
-                // Process instantly
-                processMatchLogic(true);
+                finalizeMatch(true);
             } else {
-                // Delay to allow memorization
                 new Thread(() -> {
-                    try {
-                        Thread.sleep(600); // reduced delay
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                    runOnUIThread(() -> {
-                        processMatchLogic(false);
-                    });
+                    try { Thread.sleep(600); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    runOnUIThread(() -> finalizeMatch(false));
                 }).start();
             }
         }
+        return true;
     }
 
-    private void processMatchLogic(boolean allMatch) {
+    private void finalizeMatch(boolean isMatch) {
         if (gameState.getActiveFlippedCardIds().size() != gameState.getMatchSizeK()) return;
 
-        List<Card> flippedCards = new ArrayList<>();
-
         for (int id : gameState.getActiveFlippedCardIds()) {
-            flippedCards.add(gameState.getCardById(id));
+            gameState.getCardById(id).setState(isMatch ? Card.State.MATCHED : Card.State.FACE_DOWN);
         }
 
-        if (allMatch) {
-            for (Card c : flippedCards) {
-                c.setState(Card.State.MATCHED);
-            }
-            if (gameState.isPlayer1Turn()) {
-                gameState.setPlayer1Score(gameState.getPlayer1Score() + 1);
-            } else {
-                gameState.setPlayer2Score(gameState.getPlayer2Score() + 1);
-            }
-            // Keep turn
+        if (isMatch) {
+            if (gameState.isPlayer1Turn()) gameState.setPlayer1Score(gameState.getPlayer1Score() + 1);
+            else gameState.setPlayer2Score(gameState.getPlayer2Score() + 1);
         } else {
-            for (Card c : flippedCards) {
-                c.setState(Card.State.FACE_DOWN);
-            }
-            // Switch turn
             gameState.setPlayer1Turn(!gameState.isPlayer1Turn());
         }
 
         gameState.getActiveFlippedCardIds().clear();
 
-        checkGameOver();
+        // Check game over
+        boolean finished = true;
+        for (Card c : gameState.getCards()) {
+            if (c.getState() != Card.State.MATCHED) {
+                finished = false;
+                break;
+            }
+        }
+        if (finished) {
+            gameState.setGameOver(true);
+            if (gameState.getPlayer1Score() > gameState.getPlayer2Score()) gameState.setWinner("Player 1");
+            else if (gameState.getPlayer2Score() > gameState.getPlayer1Score()) gameState.setWinner("Player 2");
+            else gameState.setWinner("Draw");
+        }
 
         if (!isLocalMode && networkManager != null && networkManager.isServer()) {
             networkManager.sendMessage(new SyncStateMessage(gameState));
         }
-
         updateView();
-    }
-
-    private void checkGameOver() {
-        boolean allMatched = true;
-        for (Card c : gameState.getCards()) {
-            if (c.getState() != Card.State.MATCHED) {
-                allMatched = false;
-                break;
-            }
-        }
-        if (allMatched) {
-            gameState.setGameOver(true);
-            if (gameState.getPlayer1Score() > gameState.getPlayer2Score()) {
-                gameState.setWinner("Player 1");
-            } else if (gameState.getPlayer2Score() > gameState.getPlayer1Score()) {
-                gameState.setWinner("Player 2");
-            } else {
-                gameState.setWinner("Draw");
-            }
-        }
     }
 
     private void updateView() {
@@ -218,7 +179,7 @@ public class GameController implements NetworkListener {
                 updateView();
             } else if (message instanceof CardFlipMessage) {
                 CardFlipMessage msg = (CardFlipMessage) message;
-                // Only the Server should process CardFlipMessages from the Client
+                // Only the Server processes flips from the Client
                 if (!isLocalMode && networkManager != null && networkManager.isServer()) {
                     if (gameState.isPlayer1Turn() == msg.isPlayer1()) {
                         if (processCardFlip(msg.getCardId())) {
@@ -226,9 +187,6 @@ public class GameController implements NetworkListener {
                         }
                     }
                 }
-            } else if (message instanceof ConfigMessage) {
-                ConfigMessage msg = (ConfigMessage) message;
-                // Client receives this when game starts. It will follow up with SyncStateMessage anyway.
             }
         });
     }
@@ -236,8 +194,6 @@ public class GameController implements NetworkListener {
     @Override
     public void onConnected() {
         if (!isLocalMode && networkManager != null && networkManager.isServer() && gameState != null) {
-            // When the client finally connects, send them the board!
-            networkManager.sendMessage(new ConfigMessage(gameState.getCards().size(), gameState.getMatchSizeK()));
             networkManager.sendMessage(new SyncStateMessage(gameState));
         }
     }

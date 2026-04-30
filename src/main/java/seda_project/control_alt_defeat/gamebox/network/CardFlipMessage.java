@@ -1,8 +1,7 @@
 package seda_project.control_alt_defeat.gamebox.network;
 
 public class CardFlipMessage extends NetworkMessage {
-    private static final long serialVersionUID = 1L;
-    
+
     private final int cardId;
     private final boolean isPlayer1;
     
