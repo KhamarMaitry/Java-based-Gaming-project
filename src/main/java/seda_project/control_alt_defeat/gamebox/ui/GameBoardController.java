@@ -1,5 +1,6 @@
 package seda_project.control_alt_defeat.gamebox.ui;
 
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -118,6 +119,16 @@ public class GameBoardController implements GameController.GameView {
     public void onConnectionLost() {
         statusLabel.setText("Connection Lost! Game Paused.");
         cardsPane.setDisable(true);
+        
+        Platform.runLater(() -> {
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+            alert.setTitle("Connection Lost");
+            alert.setHeaderText("The other player has disconnected.");
+            alert.setContentText("The game has been frozen. You will now return to the main menu.");
+            alert.showAndWait();
+            
+            onMenuClick();
+        });
     }
 
     private void renderBoard(GameState state) {

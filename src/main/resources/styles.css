@@ -1,101 +1,122 @@
 /* Main modern dark theme */
 .root {
-    -fx-background-image: url("menu_bg_light.png");
+    -fx-background-image: url("game_background.png");
     -fx-background-size: cover;
     -fx-background-position: center center;
     -fx-font-family: "Segoe UI", "Inter", sans-serif;
 }
 
 .main-menu-root {
-    -fx-background-color: transparent;
+    -fx-background-color: rgba(0, 0, 0, 0.4);
 }
 
 /* Typography */
 .label {
-    -fx-text-fill: #222222;
+    -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.9), 3, 0, 0, 1);
 }
 
 .title-label {
-    -fx-font-size: 32px;
-    -fx-font-weight: 800;
-    -fx-text-fill: linear-gradient(to right, #1155cc, #3c78d8);
-    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.3), 5, 0, 0, 2);
+    -fx-font-size: 42px;
+    -fx-font-weight: 900;
+    -fx-text-fill: linear-gradient(to right, #4facfe, #00f2fe);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.9), 10, 0, 0, 3);
+    -fx-padding: 10px;
+    -fx-background-color: rgba(0, 0, 0, 0.6);
+    -fx-background-radius: 15px;
 }
 
 .subtitle-label {
-    -fx-font-size: 18px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: #333333;
+    -fx-text-fill: #ffffff;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.9), 5, 0, 0, 2);
 }
 
 .score-label {
-    -fx-font-size: 18px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
     -fx-text-fill: #ffffff;
-    -fx-padding: 5 15 5 15;
-    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.7);
     -fx-background-radius: 20;
+    -fx-border-color: rgba(255, 255, 255, 0.3);
+    -fx-border-radius: 20;
 }
 
 .turn-label {
-    -fx-font-size: 22px;
-    -fx-font-weight: bold;
+    -fx-font-size: 24px;
+    -fx-font-weight: 900;
     -fx-text-fill: white;
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.7);
+    -fx-background-radius: 10;
 }
 
 .player1-turn-label {
-    -fx-font-size: 24px;
-    -fx-font-weight: bold;
+    -fx-font-size: 26px;
+    -fx-font-weight: 900;
     -fx-text-fill: #00f2fe;
-    -fx-effect: dropshadow(gaussian, rgba(0, 242, 254, 0.6), 15, 0, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.9), 10, 0.5, 0, 2);
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.8);
+    -fx-background-radius: 10;
+    -fx-border-color: #00f2fe;
+    -fx-border-radius: 10;
 }
 
 .player2-turn-label {
-    -fx-font-size: 24px;
-    -fx-font-weight: bold;
+    -fx-font-size: 26px;
+    -fx-font-weight: 900;
     -fx-text-fill: #ff0844;
-    -fx-effect: dropshadow(gaussian, rgba(255, 8, 68, 0.6), 15, 0, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.9), 10, 0.5, 0, 2);
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.8);
+    -fx-background-radius: 10;
+    -fx-border-color: #ff0844;
+    -fx-border-radius: 10;
 }
 
 .player1-score-active {
-    -fx-font-size: 18px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
     -fx-text-fill: #00f2fe;
-    -fx-padding: 5 15 5 15;
-    -fx-background-color: rgba(0, 242, 254, 0.15);
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.8);
     -fx-background-radius: 20;
     -fx-border-color: #00f2fe;
     -fx-border-radius: 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 242, 254, 0.5), 10, 0, 0, 0);
 }
 
 .player2-score-active {
-    -fx-font-size: 18px;
+    -fx-font-size: 20px;
     -fx-font-weight: bold;
     -fx-text-fill: #ff0844;
-    -fx-padding: 5 15 5 15;
-    -fx-background-color: rgba(255, 8, 68, 0.15);
+    -fx-padding: 8 20 8 20;
+    -fx-background-color: rgba(0, 0, 0, 0.8);
     -fx-background-radius: 20;
     -fx-border-color: #ff0844;
     -fx-border-radius: 20;
+    -fx-effect: dropshadow(gaussian, rgba(255, 8, 68, 0.5), 10, 0, 0, 0);
 }
 
 /* Panels and Boxes */
 .config-box {
     -fx-background-color: transparent;
-    -fx-padding: 20px;
-    -fx-border-color: transparent;
+    -fx-padding: 25px;
     -fx-border-width: 0px;
 }
 
 .top-bar {
-    -fx-background-color: transparent;
+    -fx-background-color: rgba(0, 0, 0, 0.6);
     -fx-padding: 15px 25px;
     -fx-border-width: 0;
 }
 
 .bottom-bar {
-    -fx-background-color: transparent;
+    -fx-background-color: rgba(0, 0, 0, 0.6);
     -fx-padding: 15px 25px;
     -fx-border-width: 0;
 }
@@ -104,9 +125,9 @@
 .button {
     -fx-background-color: linear-gradient(to right, #4facfe, #00f2fe);
     -fx-text-fill: white;
-    -fx-font-size: 14px;
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-padding: 10px 24px;
+    -fx-padding: 12px 28px;
     -fx-background-radius: 25px;
     -fx-cursor: hand;
     -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.3), 10, 0, 0, 4);
@@ -131,82 +152,93 @@
 }
 
 .action-button {
-    -fx-font-size: 18px;
-    -fx-padding: 12px 40px;
+    -fx-font-size: 20px;
+    -fx-padding: 15px 50px;
 }
 
 .secondary-button {
-    -fx-background-color: transparent;
+    -fx-background-color: rgba(0, 0, 0, 0.5);
     -fx-border-color: #4facfe;
     -fx-border-radius: 25px;
     -fx-border-width: 2px;
     -fx-text-fill: #4facfe;
     -fx-effect: none;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 26px;
 }
 
 .secondary-button:hover {
-    -fx-background-color: rgba(79, 172, 254, 0.1);
-    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.2), 10, 0, 0, 2);
+    -fx-background-color: rgba(79, 172, 254, 0.3);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.4), 10, 0, 0, 2);
 }
 
 /* Inputs */
 .text-field {
-    -fx-background-color: rgba(255, 255, 255, 0.9);
+    -fx-background-color: rgba(255, 255, 255, 0.95);
     -fx-text-fill: #111111;
-    -fx-padding: 8px 12px;
-    -fx-background-radius: 6px;
+    -fx-padding: 10px 15px;
+    -fx-background-radius: 8px;
     -fx-border-color: #888888;
-    -fx-border-radius: 6px;
+    -fx-border-radius: 8px;
+    -fx-font-weight: bold;
 }
 
 .text-field:focused {
-    -fx-border-color: #3c78d8;
+    -fx-border-color: #00f2fe;
     -fx-background-color: #ffffff;
+    -fx-effect: dropshadow(gaussian, rgba(0, 242, 254, 0.5), 5, 0, 0, 0);
 }
 
 .text-field:disabled {
-    -fx-opacity: 0.5;
+    -fx-opacity: 0.6;
+    -fx-background-color: rgba(200, 200, 200, 0.9);
 }
 
 .combo-box {
-    -fx-background-color: rgba(255, 255, 255, 0.9);
-    -fx-background-radius: 6px;
+    -fx-background-color: rgba(255, 255, 255, 0.95);
+    -fx-background-radius: 8px;
     -fx-border-color: #888888;
-    -fx-border-radius: 6px;
+    -fx-border-radius: 8px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px;
 }
 
 .combo-box .list-cell {
     -fx-text-fill: #111111;
+    -fx-font-weight: bold;
 }
 
 .combo-box-popup .list-view {
     -fx-background-color: #ffffff;
-    -fx-border-color: #3c78d8;
+    -fx-border-color: #00f2fe;
+    -fx-border-radius: 4px;
 }
 
 .combo-box-popup .list-cell:hover {
-    -fx-background-color: rgba(60, 120, 216, 0.2);
+    -fx-background-color: rgba(0, 242, 254, 0.2);
 }
 
 /* Radio Buttons */
 .radio-button {
-    -fx-text-fill: #222222;
-    -fx-font-size: 14px;
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
     -fx-padding: 5px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.9), 3, 0, 0, 1);
 }
 
 .radio-button .radio {
-    -fx-border-color: #4facfe;
-    -fx-border-radius: 10px;
-    -fx-background-color: transparent;
-    -fx-padding: 4px;
+    -fx-border-color: #00f2fe;
+    -fx-border-radius: 12px;
+    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-padding: 5px;
 }
 
 .radio-button:selected .radio .dot {
-    -fx-background-color: #4facfe;
-    -fx-background-radius: 10px;
-    -fx-padding: 6px;
+    -fx-background-color: #00f2fe;
+    -fx-background-radius: 12px;
+    -fx-padding: 7px;
 }
 
 /* Game Cards */
@@ -216,40 +248,37 @@
 }
 
 .card-background {
-    -fx-fill: linear-gradient(to bottom right, #3a3a5a, #2a2a4a);
-    -fx-stroke: rgba(255, 255, 255, 0.2);
+    -fx-fill: linear-gradient(to bottom right, #3a3a5a, #1a1a3a);
+    -fx-stroke: rgba(255, 255, 255, 0.4);
     -fx-stroke-width: 2px;
-    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.5), 10, 0, 0, 5);
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.8), 10, 0, 0, 5);
 }
 
 .card-background-hover {
-    -fx-fill: linear-gradient(to bottom right, #4a4a6a, #3a3a5a);
-    -fx-stroke: #4facfe;
-    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.4), 15, 0, 0, 5);
+    -fx-fill: linear-gradient(to bottom right, #5a5a7a, #3a3a5a);
+    -fx-stroke: #00f2fe;
+    -fx-stroke-width: 3px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.6), 15, 0, 0, 5);
 }
 
 .card-face-up {
-    -fx-fill: linear-gradient(to bottom right, #fdfbfb, #ebedee);
-    -fx-stroke: #4facfe;
-    -fx-stroke-width: 2px;
-    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.3), 10, 0, 0, 5);
+    -fx-fill: linear-gradient(to bottom right, #ffffff, #e0e0e0);
+    -fx-stroke: #00f2fe;
+    -fx-stroke-width: 3px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.5), 10, 0, 0, 5);
 }
 
 .card-matched {
     -fx-fill: linear-gradient(to bottom right, #84fab0, #8fd3f4);
     -fx-stroke: #ffffff;
-    -fx-stroke-width: 3px;
-    -fx-effect: dropshadow(gaussian, rgba(132, 250, 176, 0.6), 15, 0, 0, 0);
+    -fx-stroke-width: 4px;
+    -fx-effect: dropshadow(gaussian, rgba(132, 250, 176, 0.8), 15, 0, 0, 0);
 }
 
 .card-text {
     -fx-font-family: "Segoe UI", "Inter", sans-serif;
-    -fx-font-size: 32px;
-    -fx-font-weight: 800;
-    -fx-fill: #252542;
-}
-
-/* Card pattern for back */
-.card-back-pattern {
-    -fx-fill: rgba(255,255,255, 0.05);
+    -fx-font-size: 38px;
+    -fx-font-weight: 900;
+    -fx-fill: #111111;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.2), 2, 0, 0, 1);
 }
