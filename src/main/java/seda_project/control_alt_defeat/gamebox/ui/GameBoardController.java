@@ -23,7 +23,6 @@ import java.io.IOException;
 
 public class GameBoardController implements GameController.GameView {
 
-    @FXML private Label titleLabel;
     @FXML private Label player1ScoreLabel;
     @FXML private Label player2ScoreLabel;
     @FXML private Label turnLabel;
@@ -153,7 +152,6 @@ public class GameBoardController implements GameController.GameView {
                 bg.getStyleClass().add("card-background");
                 text.setText("");
                 
-                // Only add hover effects and click listeners if game is active
                 if (!state.isGameOver() && !state.isConnectionLost()) {
                     cardView.setOnMouseEntered(e -> bg.getStyleClass().add("card-background-hover"));
                     cardView.setOnMouseExited(e -> bg.getStyleClass().remove("card-background-hover"));

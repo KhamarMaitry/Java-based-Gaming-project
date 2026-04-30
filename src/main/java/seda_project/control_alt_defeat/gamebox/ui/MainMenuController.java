@@ -27,40 +27,32 @@ public class MainMenuController {
 
     @FXML
     public void initialize() {
-        // Centralized state update method to prevent bugs when switching modes
-        javafx.beans.value.ChangeListener<Boolean> modeListener = (obs, oldVal, newVal) -> updateUIState();
+        // Simple listener for all mode changes
+        javafx.beans.value.ChangeListener<Boolean> modeListener = (obs, oldVal, newVal) -> {
+            boolean isNetwork = networkModeRadio.isSelected();
+            boolean isJoin = joinRadio.isSelected();
+            
+            networkConfigBox.setDisable(!isNetwork);
+            if (isNetwork && isJoin) {
+                gameConfigBox.setDisable(true);
+                startBtn.setText("Join Game");
+                ipAddressField.setDisable(false);
+            } else {
+                gameConfigBox.setDisable(false);
+                startBtn.setText("Start Game");
+                ipAddressField.setDisable(!isJoin); 
+            }
+        };
         
         networkModeRadio.selectedProperty().addListener(modeListener);
         localModeRadio.selectedProperty().addListener(modeListener);
         joinRadio.selectedProperty().addListener(modeListener);
         hostRadio.selectedProperty().addListener(modeListener);
 
-        matchSizeField.textProperty().addListener((obs, oldVal, newVal) -> {
-            updateDeckSizeOptions(newVal);
-        });
+        matchSizeField.textProperty().addListener((obs, oldVal, newVal) -> updateDeckSizeOptions(newVal));
 
-        // Initial setup
-        updateUIState();
-
-        // Initialize default
+        // Setup defaults
         matchSizeField.setText("2");
-    }
-
-    private void updateUIState() {
-        boolean isNetwork = networkModeRadio.isSelected();
-        boolean isJoin = joinRadio.isSelected();
-        
-        networkConfigBox.setDisable(!isNetwork);
-        
-        if (isNetwork && isJoin) {
-            gameConfigBox.setDisable(true);
-            startBtn.setText("Join Game");
-            ipAddressField.setDisable(false);
-        } else {
-            gameConfigBox.setDisable(false);
-            startBtn.setText("Start Game");
-            ipAddressField.setDisable(!isJoin); 
-        }
     }
 
     private void updateDeckSizeOptions(String kStr) {

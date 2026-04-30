@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameState implements Serializable {
-    private static final long serialVersionUID = 1L;
 
     private List<Card> cards;
     private int player1Score;
@@ -62,10 +61,6 @@ public class GameState implements Serializable {
 
     public List<Integer> getActiveFlippedCardIds() {
         return activeFlippedCardIds;
-    }
-
-    public void setActiveFlippedCardIds(List<Integer> activeFlippedCardIds) {
-        this.activeFlippedCardIds = activeFlippedCardIds;
     }
 
     public int getMatchSizeK() {

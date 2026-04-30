@@ -98,7 +98,7 @@ public class GameClient implements NetworkManager {
             try {
                 out.writeObject(message);
                 out.flush();
-                out.reset(); // Avoid memory leaks with repeated objects
+                out.reset();
             } catch (IOException e) {
                 logger.error("Failed to send message", e);
                 handleDisconnect();
@@ -108,8 +108,6 @@ public class GameClient implements NetworkManager {
     
     private void handleDisconnect() {
         isConnected = false;
-        if (listener != null) {
-            listener.onDisconnected();
-        }
+        if (listener != null) listener.onDisconnected();
     }
 }
