@@ -2,7 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[english]{babel}
 \usepackage{geometry}
-\usepackage{hyperref}
+\usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{longtable}
@@ -12,9 +12,10 @@
 
 \newcommand{\reqref}[1]{\hyperlink{req:#1}{#1}}
 
-\title{Requirements Specification\\[0.5em]\large Vending Machine}
-\author{SEDA Project Tutor}
-\date{\today}
+\title{Memory Game\\[0.5em]\large Requirements Specification}
+\author{Coders Assemble \\ \ Harshrajsinh Vaghela, Maitry Khamar, Ayan Memon}
+
+\date{April 16, 2026}
 
 \begin{document}
 
@@ -22,18 +23,16 @@
     \tableofcontents
     \newpage
 
-
     \section{Document Control and Purpose}
-    This document provides an example requirements specification for a drink vending machine in an office environment.
-    It follows a lightweight Volere-style structure with explicit fit criteria.
+    This document specifies the requirements for a competitive memory game. The system supports both local gameplay on a single machine and networked play between two players on the same network, focusing on state synchronization and customizable match rules.
 
     \subsection{Project Goal}
-    Deliver software for a vending machine that allows office users to buy drinks using a simple and reliable interaction flow.
+    Deliver a memory game where two users compete to find sets of matching cards, either locally on the same machine or synchronized across two machines on the same network.
 
     \subsection{Stakeholders}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item Office employees buying drinks.
-        \item Facility staff refilling and maintaining the machine.
+        \item Game Players.
+        \item Developers.
     \end{itemize}
 
 
@@ -41,96 +40,89 @@
 
     \subsection{In Scope}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item Drink purchase flow (selection, payment, dispense, optional change).
-        \item Stock tracking and out-of-stock handling.
-        \item Cancellation and refund behavior.
-        \item Basic maintenance flow for refill.
+        \item Two-player connectivity (local and networked).
+        \item Customizable game rules, where card totals (Max 45) and $K$-Tuple logic.
+        \item Real-time card flip synchronization and turn management.
+        \item Current game score tracking and winner declaration.
+        \item Post-game option to restart or start a new game.
+        \item Handling of mid-game network disconnections.
     \end{itemize}
 
     \subsection{Out of Scope}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item Remote mobile app ordering.
-        \item Online card payment gateway integration.
-        \item Marketing and loyalty programs.
+        \item Internet-based matchmaking.
+        \item Dynamic card shuffling during a match (static grid only).
+        \item Historical scores of players.
+        \item The draw game is possible.
+        \item Single player mode.
     \end{itemize}
 
     \subsection{Assumptions and Dependencies}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item Machine is installed indoors in one office building.
-        \item Machine accepts coins only.
-        \item Machine has a display, selection buttons, and dispense unit.
-        \item Maintenance staff can physically refill products.
+        \item For networked mode, both machines are connected to the same network.
+        \item The system assumes a standard input device (mouse).
+        \item Java 24 environment is available on both machines.
     \end{itemize}
 
     \subsection{Glossary}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item \textbf{Selection:} A user choice of one drink slot.
-        \item \textbf{Balance:} Total inserted money available for one transaction.
-        \item \textbf{Vend cycle:} Sequence from first input to final dispense/refund result.
+        \item \textbf{K-Tuple:} The number of cards required to form a single match (e.g.\ if $K=3$, a player must flip three identical cards).
+        \item \textbf{Sync-State:} The consistent data model shared between the two PCs to ensure both players see the same cards flipped at the same time.
+        \item \textbf{Match Set:} A group of $K$ cards that are successfully paired.
+        \item \textbf{Local Mode:} A two-player game mode played on a single machine, with players alternating turns using the same screen.
+        \item \textbf{Networked Mode:} A two-player game mode where each player uses a separate machine connected over the same network.
     \end{itemize}
 
 
     \section{Constraints}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
-        \item \textbf{CON-TECH-01 (Technology):} The implementation language shall be Java version 21 or newer.
-        \item \textbf{CON-PLAT-01 (Platform):} The system shall run on Linux-based kiosk hardware used by the office facility team.
-        \item \textbf{CON-ENV-01 (Environment):} The machine software shall support operation at ambient temperatures from 15°C to 30°C.
+        \item \textbf{CON-NET-01 (Networking):} In networked mode, communication must occur over the same local network.
+        \item \textbf{CON-UI-01 (User Interface):} The card grid must remain static once the game begins; no reshuffling is permitted.
+        \item \textbf{CON-CARD-01 (Card Count):} The maximum number of cards in any game is 45.
     \end{itemize}
 
 
     \section{Functional Requirements}
+    \setlength{\parindent}{0pt}
 
     \subsection{Use Cases}
-    \textbf{UC-01 Buy Drink}
+    \noindent\textbf{UC-01 Configure Game}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
         \item \textbf{ID:} UC-01
-        \item \textbf{Description:} Purchase a drink from the machine.
-        \item \textbf{Actor:} Office Employee (Buyer)
-        \item \textbf{Preconditions:} Machine is in sales mode; selected slot is available to users.
-        \item \textbf{Postconditions:} Vend cycle is completed; either one drink is dispensed with optional change, or the cycle ends without dispense.
-        \item \textbf{Successful Course:} User inserts coins, selects a drink, validation succeeds, drink is dispensed, and change is returned if applicable.
-        \item \textbf{Abnormal Course:} Balance is insufficient; system requests additional money or allows cancellation.
+        \item \textbf{Description:} The host selects the mode of the game (local or networked) and the total of the cards (15, 30, 45) and defines the value of $K$.
         \item \textbf{Priority:} High
-        \item \textbf{Referenced Requirements:} \reqref{FR-INPUT-01}, \reqref{FR-INPUT-02}, \reqref{FR-FLOW-01}, \reqref{FR-FLOW-02}, \reqref{FR-OUTPUT-01}, \reqref{FR-OUTPUT-02}, \reqref{FR-FLOW-03}
     \end{itemize}
 
-    \textbf{UC-02 Cancel Purchase}
+    \vspace{6pt}
+    \textbf{UC-02 Execute Turn}
     \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
         \item \textbf{ID:} UC-02
-        \item \textbf{Description:} Cancel an active vend cycle before dispense.
-        \item \textbf{Actor:} Office Employee (Buyer)
-        \item \textbf{Preconditions:} Vend cycle is active and no drink has been dispensed yet.
-        \item \textbf{Postconditions:} Active cycle is closed and full inserted balance is refunded.
-        \item \textbf{Successful Course:} User presses cancel and system returns full balance.
-        \item \textbf{Abnormal Course:} Refund output is temporarily unavailable; system blocks new cycle and signals maintenance required.
+        \item \textbf{Description:} The active player selects exactly $K$ cards. If all $K$ cards match, the cards are cleared and the same player retains the turn. If any card does not match, all $K$ cards flip back face-down and the turn passes to the opponent.
         \item \textbf{Priority:} High
-        \item \textbf{Referenced Requirements:} \reqref{FR-OUTPUT-03}
     \end{itemize}
 
-    \textbf{UC-03 Handle Out-of-Stock}
-    \begin{itemize}
+    \vspace{6pt}
+    \textbf{UC-03 Sync State}
+    \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
         \item \textbf{ID:} UC-03
-        \item \textbf{Description:} Handle a drink selection for an empty slot.
-        \item \textbf{Actor:} Office Employee (Buyer)
-        \item \textbf{Preconditions:} Vend cycle is active and selected slot has zero stock.
-        \item \textbf{Postconditions:} No drink is dispensed; user can select another drink or cancel.
-        \item \textbf{Successful Course:} System displays out-of-stock message and keeps current balance unchanged.
-        \item \textbf{Abnormal Course:} If stock state is inconsistent, system blocks the slot and logs an error for maintenance.
+        \item \textbf{Description:} One player's actions (flipping a card) are reflected on the second player's screen immediately. Applies to networked mode only.
         \item \textbf{Priority:} High
-        \item \textbf{Referenced Requirements:} \reqref{FR-FLOW-01}, \reqref{FR-OUTPUT-04}
     \end{itemize}
 
-    \textbf{UC-04 Refill Machine}
-    \begin{itemize}
+    \vspace{6pt}
+    \textbf{UC-04 End Game}
+    \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
         \item \textbf{ID:} UC-04
-        \item \textbf{Description:} Refill drink slots and update stock counts.
-        \item \textbf{Actor:} Facility Staff (Maintenance User)
-        \item \textbf{Preconditions:} Maintenance user is authorized and machine is in maintenance mode.
-        \item \textbf{Postconditions:} Updated stock counts are saved and machine returns to sales mode.
-        \item \textbf{Successful Course:} Maintenance user updates slot counts and confirms refill operation.
-        \item \textbf{Abnormal Course:} Invalid stock values are rejected and previous values remain unchanged.
+        \item \textbf{Description:} System detects when all cards are cleared and declares the winner based on match count. Players are then offered the option to restart the current game or start a new game.
         \item \textbf{Priority:} Medium
-        \item \textbf{Referenced Requirements:} \reqref{FR-INPUT-03}
+    \end{itemize}
+
+    \vspace{6pt}
+    \textbf{UC-05 Handle Disconnection}
+    \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+        \item \textbf{ID:} UC-05
+        \item \textbf{Description:} In networked mode, if a player disconnects mid-game, the system pauses the game and notifies the remaining player.
+        \item \textbf{Priority:} High
     \end{itemize}
 
     \subsection{Detailed Functional Requirements}
@@ -138,27 +130,27 @@
         \hline
         \textbf{ID} & \textbf{Description} & \textbf{Prio} \\
         \hline
-        \hypertarget{req:FR-INPUT-01}{FR-INPUT-01} & The system shall accept coin input and increase the user balance for the active vend cycle by the inserted amount. & High \\
+        \hypertarget{req:FR-MENU-01}{FR-MENU-01} & The system shall display the Game Name and allow the host to select a game mode: Local or Networked. & High \\
         \hline
-        \hypertarget{req:FR-INPUT-02}{FR-INPUT-02} & The system shall allow the user to select a drink code shown in the current menu. & High \\
+        \hypertarget{req:FR-MENU-02}{FR-MENU-02} & The system shall allow players to input an optional identity (username). & Low \\
         \hline
-        \hypertarget{req:FR-FLOW-01}{FR-FLOW-01} & The system shall verify whether the selected drink is in stock before starting dispense. & High \\
+        \hypertarget{req:FR-MENU-03}{FR-MENU-03} & The system shall provide options for 15, 30, or 45 cards only and defines the value of $K$. & High \\
         \hline
-        \hypertarget{req:FR-FLOW-02}{FR-FLOW-02} & The system shall verify whether the user balance is sufficient for the selected drink price. & High \\
+        \hypertarget{req:FR-LOGIC-01}{FR-LOGIC-01} & The system shall require the selection of exactly $K$ cards to complete a ``set'' attempt. & High \\
         \hline
-        \hypertarget{req:FR-OUTPUT-01}{FR-OUTPUT-01} & The system shall dispense exactly one unit of the selected drink after successful validation. & High \\
+        \hypertarget{req:FR-LOGIC-02}{FR-LOGIC-02} & If all $K$ cards match, the cards stay face-up/cleared and the player retains the turn. & High \\
         \hline
-        \hypertarget{req:FR-OUTPUT-02}{FR-OUTPUT-02} & The system shall return remaining change after successful dispense when user balance is greater than item price. & High \\
+        \hypertarget{req:FR-LOGIC-03}{FR-LOGIC-03} & If any card in the $K$ set does not match, all $K$ cards flip back face-down, and the turn passes to the opponent. & High \\
         \hline
-        \hypertarget{req:FR-OUTPUT-03}{FR-OUTPUT-03} & The system shall refund the full inserted balance when the user cancels before dispense. & High \\
+        \hypertarget{req:FR-LOGIC-04}{FR-LOGIC-04} & After all cards are cleared, the system shall display the winner and present options to Restart the same game configuration or Start a New Game. & Medium \\
         \hline
-        \hypertarget{req:FR-OUTPUT-04}{FR-OUTPUT-04} & The system shall show an out-of-stock message when a selected item has zero stock. & High \\
+        \hypertarget{req:FR-NET-01}{FR-NET-01} & The system shall synchronize ``Card Flip'' events between machines with low latency (networked mode only). & High \\
         \hline
-        \hypertarget{req:FR-FLOW-03}{FR-FLOW-03} & The system shall decrease stock by exactly one after each successful dispense. & High \\
+        \hypertarget{req:FR-NET-02}{FR-NET-02} & The system shall prevent the non-active player from interacting with the grid during the opponent's turn. & High \\
         \hline
-        \hypertarget{req:FR-FLOW-04}{FR-FLOW-04} & The system shall record each completed vend cycle in a local transaction log with timestamp, item code, price, and result. & Medium \\
+        \hypertarget{req:FR-NET-03}{FR-NET-03} & The system shall detect a network disconnection and pause the game, notifying both players. & High \\
         \hline
-        \hypertarget{req:FR-INPUT-03}{FR-INPUT-03} & The system shall provide a maintenance refill mode that allows authorized staff to update stock counts per slot. & Medium \\
+        \hypertarget{req:FR-LOCAL-01}{FR-LOCAL-01} & The system shall support a Local Mode where both players share the same screen and machine, alternating turns without any network dependency. & High \\
         \hline
     \end{longtable}
 
@@ -167,49 +159,31 @@
 
     \subsection{Usability}
     \begin{itemize}
-        \item \textbf{QR-USAB-01:} The system shall show clear prompts for each step of the purchase flow, so that first-time users can complete a purchase without assistance.
-        Fit criterion: In 10 observed purchase attempts, users complete the flow without operator help.
-
-        \item \textbf{QR-USAB-02:} The display shall show drink code, price, and availability in readable text.
-        Fit criterion: At normal standing distance (1 m), all labels are readable on a 1080p display.
+        \item \textbf{QR-USAB-01:} The UI must clearly indicate whose turn it is at all times.
+        \item \textbf{QR-USAB-02:} The configuration menu must prevent mathematically impossible settings (e.g.\ $K=4$ with a 15-card total, or any card total exceeding 45).
+        \item \textbf{QR-USAB-03:} The three card-count options shown in the menu must be dynamically computed from the selected value of $K$ to ensure all options are valid multiples.
     \end{itemize}
 
     \subsection{Performance}
     \begin{itemize}
-        \item \textbf{QR-PERF-01:} A balance update is shown within 1 second after each valid coin input. \textbf{Reference:} \reqref{FR-INPUT-01}.
-        Fit criterion: In 20 valid inputs, displayed balance updates within $\leq$1.0 s each time.
-
-        \item \textbf{QR-PERF-02:} The item availability and balance check completes within 1 second after a selection. \textbf{Reference:} \reqref{FR-FLOW-01}, \reqref{FR-FLOW-02}.
-        Fit criterion: In 20 selections, result is displayed within $\leq$1.0 s each time.
-
-        \item \textbf{QR-PERF-03:} Successful dispense starts within 2 seconds after validation. \textbf{Reference:} \reqref{FR-OUTPUT-01}.
-        Fit criterion: In 20 successful purchases, dispense starts within $\leq$2.0 s each time.
-
-        \item \textbf{QR-PERF-04:} Change or refund is issued within 2 seconds after transaction finalization. \textbf{Reference:} \reqref{FR-OUTPUT-02}, \reqref{FR-OUTPUT-03}.
-        Fit criterion: In 20 cases, return action completes within $\leq$2.0 s each time.
+        \item \textbf{QR-PERF-01:} Card flip animations must trigger on both machines simultaneously in networked mode.
     \end{itemize}
 
     \subsection{Reliability}
     \begin{itemize}
-        \item \textbf{QR-RELY-01:} The system shall complete 100 consecutive vend cycles without crash or maintenance intervention except for refill.
-        Fit criterion: 100/100 cycles complete and log an outcome.
-
-        \item \textbf{QR-RELY-02:} Stock counters shall remain consistent with successful dispense results.
-        Fit criterion: In an audit of 50 sales, each stock decrement matches exactly one successful vend.
-    \end{itemize}
-
-    \subsection{Maintainability}
-    \begin{itemize}
-        \item \textbf{QR-MAIN-01:} The project shall build with \texttt{mvn clean package} and provide reproducible run instructions.
-        Fit criterion: Build succeeds and README contains a working build/run section.
-
-        \item \textbf{QR-MAIN-02:} Automated tests shall cover purchase validation, dispense outcome, and refund logic.
-        Fit criterion: At least one automated test references each of \reqref{FR-INPUT-01}, \reqref{FR-FLOW-01}, \reqref{FR-FLOW-02}, \reqref{FR-OUTPUT-01}, \reqref{FR-OUTPUT-03}.
+        \item \textbf{QR-RELY-01:} If the network connection is lost, the game must pause and notify both players.
+        \item \textbf{QR-RELY-02:} The game state (who found which cards) must remain identical on both screens at all times during networked play.
+        \item \textbf{QR-RELY-03:} In local mode, the game shall function entirely without any network dependency.
     \end{itemize}
 
 
     \section{Acceptance Criteria}
-    The example specification is considered acceptable when all High-priority functional and quality requirements are testable and no listed constraint is violated.
+    The project is successful if:
+    \begin{itemize}[itemsep=0pt,topsep=0pt,parsep=0pt,partopsep=0pt]
+        \item Two separate computers on the same network can initiate a networked session, agree on a value for $K$ and a valid card total, and play until the grid is cleared with the system correctly identifying the winner based on the highest number of $K$ sets found.
+        \item Two players on the same machine can initiate a local session with the same rules and play to completion.
+        \item After any game ends, both players are offered the option to restart or start a new game.
+        \item A mid-game network disconnection is detected, the game pauses, and both players are notified.
+    \end{itemize}
 
 \end{document}
-
