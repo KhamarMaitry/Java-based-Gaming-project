@@ -1,0 +1,37 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+
+\geometry{a4paper, margin=1in}
+
+\title{Project Technical Log}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Summary of Implementation Help}
+This log explains the technical fixes and designs we used to solve specific problems while building our game.
+
+\begin{itemize}
+
+    \item \textbf{Where:} \texttt{src/main/java/seda\_project/control\_alt\_defeat/gamebox/network/NetworkManager.java}
+    \\ \textbf{What:} Organizing the network code into an interface.
+    \\ \textbf{Why:} Initially, the code for the server and client was messy and repeated. This new structure cleaned it up and made it easier to switch between hosting and joining a game.
+
+    \item \textbf{Where:} \texttt{src/main/java/seda\_project/control\_alt\_defeat/gamebox/network/GameServer.java}
+    \\ \textbf{What:} Background listening threads.
+    \\ \textbf{Why:} To prevent the game from freezing up while waiting for the other player to connect or send their move.
+
+    \item \textbf{Where:} \texttt{src/main/resources/game\_background.png}
+    \\ \textbf{What:} Generating background image.
+    \\ \textbf{Why:} We wanted the game to have good backgrounds, so we used AI design tools to create image.
+
+    \item \textbf{Where:} \texttt{src/main/resources/styles.css}
+    \\ \textbf{What:} Modern glass and glow effects.
+    \\ \textbf{Why:} The default Java styles looked outdated. So we updated them to create a more modern and visually appealing interface with transparent elements and glowing buttons.
+\end{itemize}
+
+\end{document}

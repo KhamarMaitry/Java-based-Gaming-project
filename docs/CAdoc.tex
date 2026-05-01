@@ -1,0 +1,191 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\tikzset{arrow/.style={-Stealth, thick, color=black}}
+
+\hypersetup{
+    hidelinks
+}
+\usepackage{tocloft}
+\renewcommand{\cftdot}{}
+\definecolor{codegray}{gray}{0.95}
+\definecolor{pkgcolor}{RGB}{0, 90, 160}
+
+\lstset{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray},
+  breaklines=true
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{coders-assemble}
+
+\rfoot{Page \thepage}
+
+\title{\textbf{Memory Masters}\\[0.5em]
+  \large Coders-Assemble}
+\author{Project Documentation}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ─────────────────────────────────────────────
+\section{Overview}
+
+Memory Masters is a multiplayer card-matching game built with JavaFX. It follows the Model-View-Controller architectural pattern and supports both local multiplayer and network based multiplayer over TCP sockets. Players find \(K\) matching cards (e.g. pairs where \(K=2\), triplets where \(K=3\)) out of a customizable deck of size \(N\) with an upper limit of the deck to be 45.
+
+% ─────────────────────────────────────────────
+\section{Package Structure}
+
+The codebase is modularized into five distinct packages:
+
+\begin{center}
+\begin{tabular}{>{\ttfamily}l p{9cm}}
+\toprule
+\textbf{Package} & \textbf{Responsibility} \\
+\midrule
+gamebox  & Application entry points \\
+model    & Game state and data structures (Model) \\
+ui       & JavaFX controllers (View / Controller) \\
+logic    & Core game rules and engine \\
+network  & Server/Client TCP communication \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ─────────────────────────────────────────────
+\section{Execution Flow}
+
+\begin{enumerate}[label=\textbf{Step \arabic*.}, leftmargin=*, itemsep=6pt]
+  \item \textbf{Startup:} \texttt{Launcher.java} invokes
+        \lstinline|Application.launch(GameBox.class)| to start the JavaFX lifecycle.
+
+  \item \textbf{Main Menu:} \texttt{GameBox} loads \texttt{MainMenu.fxml}, controlled by
+        \texttt{MainMenuController.Java}. The user configures: Local vs.\ Network mode,
+        Host vs.\ Join role, deck size \(N\) and match size \(K\).
+
+  \item \textbf{Initialization:} On ``Start Game'', \texttt{GameBoardController} is loaded.
+        A \texttt{GameServer} or \texttt{GameClient} is implemented as needed, and
+        configuration is passed to \texttt{GameController}.
+
+  \item \textbf{Game Loop:}
+    \begin{itemize}
+      \item \texttt{GameController} creates a \texttt{GameState} with a shuffled deck.
+      \item Card clicks from \texttt{GameBoardController} are forwarded to
+            \texttt{GameController}.
+      \item \textbf{Host / Local:} Rules are evaluated immediately. The updated
+            \texttt{GameState} is broadcasted over the network if hosting.
+      \item \textbf{Client:} A \texttt{CardFlipMessage} is sent to the Host. The Host
+            replies with a \texttt{SyncStateMessage} containing the authoritative
+            \texttt{GameState}.
+    \end{itemize}
+
+  \item \textbf{Game Over:} If all cards matched then winner displayed.
+        Players return to the main menu or they can restart the same game configuration.
+\end{enumerate}
+
+% ─────────────────────────────────────────────
+
+\section{UML Class Diagram}
+
+
+
+\begin{tikzpicture}[
+    class/.style={rectangle, draw, rounded corners, text width= 3.5cm, align=center, font=\small},
+    association/.style={-stealth},
+    inheritance/.style={-{Triangle[open, fill=white]}},
+    implementation/.style={dashed, -{Triangle[open, fill=white]}},
+    composition/.style={{Diamond[fill=black]}-}
+]
+
+
+\node[class] (gc) {
+\textbf{GameController}\\
++ startNewGame()\\
++ handleCardClick()
+};
+
+\node[class, below=of gc] (gs) {
+\textbf{GameState}\\
+cards, scores, turn
+};
+
+\node[class, left=of gs] (card) {
+\textbf{Card}\\
+id, symbol, state
+};
+
+\node[class, right=of gc] (gbc) {
+\textbf{GameBoardController}\\
+UI handling
+};
+
+
+\node[class, below=of gbc] (nm) {
+\textbf{NetworkManager}\\
+\texttt{\textless\textless abstract\textgreater\textgreater}
+};
+
+\node[class, right=of nm] (server) {
+\textbf{GameServer}
+};
+
+\node[class, below=of server] (client) {
+\textbf{GameClient}
+};
+
+\node[class, below=of gs] (msg) {
+\textbf{NetworkMessage}\\
+\texttt{\textless\textless interface\textgreater\textgreater}
+};
+
+\node[class, left=of msg] (sync) {
+\textbf{SyncState}
+};
+
+\node[class, right=of msg] (flip) {
+\textbf{CardFlip}
+};
+
+% Relationships
+
+
+\draw[composition] (gs) -- (card); 
+
+
+\draw[association] (gc) -- (gs);
+\draw[association] (gbc) -- (gc);
+\draw[association] (gc) -- (nm);
+
+
+\draw[inheritance] (server) -- (nm);
+\draw[inheritance] (client) -- (nm);
+
+
+\draw[implementation] (sync) -- (msg);
+\draw[implementation] (flip) -- (msg);
+
+\end{tikzpicture}
+
+
+\end{document}
