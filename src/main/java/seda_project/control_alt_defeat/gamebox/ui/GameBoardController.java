@@ -133,19 +133,48 @@ public class GameBoardController implements GameController.GameView {
     private void renderBoard(GameState state) {
         cardsPane.getChildren().clear();
         
-        int cols = (int) Math.ceil(Math.sqrt(state.getCards().size()));
+        int numCards = state.getCards().size();
+        int cols = (int) Math.ceil(Math.sqrt(numCards));
         cardsPane.setPrefColumns(cols);
+
+        double cardWidth = 90;
+        double cardHeight = 120;
+        int fontSize = 38;
+
+        if (numCards > 36) {
+            cardWidth = 60;
+            cardHeight = 85;
+            fontSize = 26;
+            cardsPane.setHgap(8);
+            cardsPane.setVgap(8);
+        } else if (numCards > 24) {
+            cardWidth = 70;
+            cardHeight = 95;
+            fontSize = 30;
+            cardsPane.setHgap(10);
+            cardsPane.setVgap(10);
+        } else if (numCards > 16) {
+            cardWidth = 80;
+            cardHeight = 105;
+            fontSize = 34;
+            cardsPane.setHgap(12);
+            cardsPane.setVgap(12);
+        } else {
+            cardsPane.setHgap(15);
+            cardsPane.setVgap(15);
+        }
 
         for (Card card : state.getCards()) {
             StackPane cardView = new StackPane();
-            cardView.setPrefSize(90, 120);
+            cardView.setPrefSize(cardWidth, cardHeight);
             cardView.getStyleClass().add("card-container");
 
-            Rectangle bg = new Rectangle(90, 120);
+            Rectangle bg = new Rectangle(cardWidth, cardHeight);
             bg.setArcWidth(15);
             bg.setArcHeight(15);
 
             Text text = new Text();
+            text.setStyle("-fx-font-size: " + fontSize + "px;");
             text.getStyleClass().add("card-text");
 
             if (card.getState() == Card.State.FACE_DOWN) {
