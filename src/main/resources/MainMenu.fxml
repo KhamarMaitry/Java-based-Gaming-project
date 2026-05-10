@@ -16,8 +16,18 @@
         <Insets bottom="40.0" left="40.0" right="40.0" top="40.0" />
     </padding>
 
-    <Label styleClass="title-label" text="Memory Masters" />
+    <Label styleClass="title-label" text="GameBox Launcher" />
     
+    <Label styleClass="subtitle-label" text="Select Game:" />
+    <HBox alignment="CENTER" spacing="20.0">
+        <RadioButton fx:id="memoryGameRadio" selected="true" text="Memory Masters">
+            <toggleGroup>
+                <ToggleGroup fx:id="gameTypeGroup" />
+            </toggleGroup>
+        </RadioButton>
+        <RadioButton fx:id="tetrisGameRadio" text="Tetris Masters" toggleGroup="$gameTypeGroup" />
+    </HBox>
+
     <HBox alignment="CENTER" spacing="20.0">
         <RadioButton fx:id="localModeRadio" selected="true" text="Local Mode">
             <toggleGroup>

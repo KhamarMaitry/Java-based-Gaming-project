@@ -18,6 +18,9 @@ import java.util.List;
 
 public class MainMenuController {
 
+    @FXML private RadioButton memoryGameRadio;
+    @FXML private RadioButton tetrisGameRadio;
+
     @FXML private RadioButton localModeRadio;
     @FXML private RadioButton networkModeRadio;
     @FXML private VBox networkConfigBox;
@@ -35,6 +38,26 @@ public class MainMenuController {
 
     @FXML
     public void initialize() {
+        // Game Type Listener
+        javafx.beans.value.ChangeListener<Boolean> gameTypeListener = (obs, oldVal, newVal) -> {
+            boolean isTetris = tetrisGameRadio != null && tetrisGameRadio.isSelected();
+            gameConfigBox.setVisible(!isTetris);
+            gameConfigBox.setManaged(!isTetris);
+            networkConfigBox.setVisible(!isTetris);
+            networkConfigBox.setManaged(!isTetris);
+            localModeRadio.getParent().setVisible(!isTetris);
+            localModeRadio.getParent().setManaged(!isTetris);
+            
+            // Auto-select local mode for Tetris Version 1
+            if (isTetris) {
+                localModeRadio.setSelected(true);
+            }
+        };
+        if (tetrisGameRadio != null && memoryGameRadio != null) {
+            tetrisGameRadio.selectedProperty().addListener(gameTypeListener);
+            memoryGameRadio.selectedProperty().addListener(gameTypeListener);
+        }
+
         // Simple listener for all mode changes
         javafx.beans.value.ChangeListener<Boolean> modeListener = (obs, oldVal, newVal) -> {
             boolean isNetwork = networkModeRadio.isSelected();
@@ -117,6 +140,24 @@ public class MainMenuController {
 
     @FXML
     protected void onStartClick() {
+        if (tetrisGameRadio != null && tetrisGameRadio.isSelected()) {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisBoard.fxml"));
+                Parent root = loader.load();
+                seda_project.control_alt_defeat.gamebox.tetris.controller.TetrisBoardController controller = loader.getController();
+
+                Stage stage = (Stage) startBtn.getScene().getWindow();
+                stage.setScene(new Scene(root, 1024, 768));
+                stage.centerOnScreen();
+                
+                controller.startGame();
+            } catch (IOException e) {
+                e.printStackTrace();
+                statusLabel.setText("Error loading Tetris: " + e.getMessage());
+            }
+            return;
+        }
+
         boolean isLocal = localModeRadio.isSelected();
         boolean isHost = hostRadio.isSelected();
         String ip = ipAddressField.getText();
