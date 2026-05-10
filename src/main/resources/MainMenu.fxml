@@ -9,6 +9,7 @@
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
 
 <VBox alignment="CENTER" spacing="25.0" styleClass="main-menu-root" stylesheets="@styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="seda_project.control_alt_defeat.gamebox.ui.MainMenuController">
     <padding>
@@ -36,9 +37,13 @@
             </RadioButton>
             <RadioButton fx:id="joinRadio" text="Join Game" toggleGroup="$networkRoleGroup" />
         </HBox>
-        <HBox alignment="CENTER" spacing="10.0">
+        <HBox fx:id="joinAddressBox" alignment="CENTER" spacing="10.0">
             <Label text="IP Address (Join):" />
             <TextField fx:id="ipAddressField" disable="true" promptText="e.g. 127.0.0.1" text="127.0.0.1" />
+        </HBox>
+        <HBox fx:id="hostAddressBox" alignment="CENTER" spacing="10.0" visible="false" managed="false">
+            <Label text="Your Host Address:" />
+            <Label fx:id="hostAddressLabel" styleClass="host-address-label" text="" />
         </HBox>
     </VBox>
 

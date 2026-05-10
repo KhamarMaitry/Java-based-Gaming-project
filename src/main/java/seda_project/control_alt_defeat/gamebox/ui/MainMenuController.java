@@ -5,10 +5,15 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class MainMenuController {
@@ -19,6 +24,9 @@ public class MainMenuController {
     @FXML private RadioButton hostRadio;
     @FXML private RadioButton joinRadio;
     @FXML private TextField ipAddressField;
+    @FXML private HBox hostAddressBox;
+    @FXML private Label hostAddressLabel;
+    @FXML private HBox joinAddressBox;
     @FXML private VBox gameConfigBox;
     @FXML private ComboBox<Integer> deckSizeCombo;
     @FXML private TextField matchSizeField;
@@ -31,16 +39,34 @@ public class MainMenuController {
         javafx.beans.value.ChangeListener<Boolean> modeListener = (obs, oldVal, newVal) -> {
             boolean isNetwork = networkModeRadio.isSelected();
             boolean isJoin = joinRadio.isSelected();
+            boolean isHost = hostRadio.isSelected();
             
             networkConfigBox.setDisable(!isNetwork);
             if (isNetwork && isJoin) {
                 gameConfigBox.setDisable(true);
                 startBtn.setText("Join Game");
                 ipAddressField.setDisable(false);
+                hostAddressBox.setVisible(false);
+                hostAddressBox.setManaged(false);
+                joinAddressBox.setVisible(true);
+                joinAddressBox.setManaged(true);
             } else {
                 gameConfigBox.setDisable(false);
                 startBtn.setText("Start Game");
-                ipAddressField.setDisable(!isJoin); 
+                ipAddressField.setDisable(!isJoin);
+                
+                if (isNetwork && isHost) {
+                    hostAddressLabel.setText(getLocalIpAddress());
+                    hostAddressBox.setVisible(true);
+                    hostAddressBox.setManaged(true);
+                    joinAddressBox.setVisible(false);
+                    joinAddressBox.setManaged(false);
+                } else {
+                    hostAddressBox.setVisible(false);
+                    hostAddressBox.setManaged(false);
+                    joinAddressBox.setVisible(true);
+                    joinAddressBox.setManaged(true);
+                }
             }
         };
         
@@ -120,6 +146,28 @@ public class MainMenuController {
         } catch (IOException e) {
             e.printStackTrace();
             statusLabel.setText("Error loading game board: " + e.getMessage());
+        }
+    }
+
+    // Returns the machine's local network IP so the host can share it with the joiner.
+    private String getLocalIpAddress() {
+        try {
+            // Prefer a real LAN address over the loopback
+            for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (ni.isLoopback() || !ni.isUp()) continue;
+                for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
+                    if (!addr.isLoopbackAddress() && addr.getHostAddress().indexOf(':') == -1) {
+                        return addr.getHostAddress(); // first non-loopback IPv4
+                    }
+                }
+            }
+        } catch (SocketException e) {
+            // fall through to localhost
+        }
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (Exception e) {
+            return "127.0.0.1";
         }
     }
 }
