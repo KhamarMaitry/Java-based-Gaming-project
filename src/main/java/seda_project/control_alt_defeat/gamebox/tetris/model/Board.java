@@ -24,7 +24,7 @@ public class Board {
             int x = piece.x + p.x();
             int y = piece.y + p.y();
             if (y >= 0 && y < HEIGHT && x >= 0 && x < WIDTH) {
-                grid[y][x] = piece.type.getColor();
+                grid[y][x] = piece.shapeData.color;
             }
         }
     }

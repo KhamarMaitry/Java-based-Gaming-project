@@ -7,6 +7,9 @@ public class TetrisGame {
     public Piece currentPiece;
     public int score;
     public boolean gameOver;
+    public boolean swapTriggered = false;
+    public int linesClearedTotal = 0;
+    public Point swapPowerUp = null;
     private Random random = new Random();
 
     public TetrisGame() {
@@ -15,12 +18,33 @@ public class TetrisGame {
     }
 
     public void spawnPiece() {
-        Tetromino[] types = Tetromino.values();
-        currentPiece = new Piece(types[random.nextInt(types.length)]);
+        java.util.List<PieceShape> pool = new java.util.ArrayList<>(PieceShape.STANDARD_SHAPES);
+        pool.addAll(PieceShape.CUSTOM_SHAPES);
+        currentPiece = new Piece(pool.get(random.nextInt(pool.size())));
         currentPiece.x = Board.WIDTH / 2;
         currentPiece.y = 0;
         if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y)) {
             gameOver = true;
+        }
+        
+        if (swapPowerUp == null && random.nextDouble() < 0.1) {
+            int px = random.nextInt(Board.WIDTH);
+            int py = random.nextInt(Board.HEIGHT / 2) + 5;
+            if (board.getGrid()[py][px] == null) {
+                swapPowerUp = new Point(px, py);
+            }
+        }
+    }
+
+    public void checkPowerUp() {
+        if (swapPowerUp != null && currentPiece != null) {
+            for (Point p : currentPiece.blocks) {
+                if (currentPiece.x + p.x() == swapPowerUp.x() && currentPiece.y + p.y() == swapPowerUp.y()) {
+                    swapTriggered = true;
+                    swapPowerUp = null;
+                    return;
+                }
+            }
         }
     }
 
@@ -28,23 +52,29 @@ public class TetrisGame {
         if (gameOver) return;
         if (board.isValid(currentPiece, currentPiece.x, currentPiece.y + 1)) {
             currentPiece.y++;
+            checkPowerUp();
         } else {
             board.place(currentPiece);
+            checkPowerUp();
             int lines = board.clearLines();
+            linesClearedTotal += lines;
             score += lines * 100;
             spawnPiece();
+            checkPowerUp();
         }
     }
 
     public void moveLeft() {
         if (!gameOver && board.isValid(currentPiece, currentPiece.x - 1, currentPiece.y)) {
             currentPiece.x--;
+            checkPowerUp();
         }
     }
 
     public void moveRight() {
         if (!gameOver && board.isValid(currentPiece, currentPiece.x + 1, currentPiece.y)) {
             currentPiece.x++;
+            checkPowerUp();
         }
     }
 
@@ -53,6 +83,8 @@ public class TetrisGame {
             currentPiece.rotate();
             if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y)) {
                 currentPiece.rotateBack();
+            } else {
+                checkPowerUp();
             }
         }
     }
@@ -61,6 +93,7 @@ public class TetrisGame {
         if (gameOver) return;
         while(board.isValid(currentPiece, currentPiece.x, currentPiece.y + 1)) {
             currentPiece.y++;
+            checkPowerUp();
         }
         update();
     }
