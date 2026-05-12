@@ -71,13 +71,13 @@ public class TetrisBoardController {
     
     private void checkGameOver() {
         if (p1Game.gameOver && p2Game.gameOver) {
-            statusLabel.setText("Draw! Press R to restart.");
+            statusLabel.setText("Draw!");
             timer.stop();
         } else if (p1Game.gameOver) {
-            statusLabel.setText("Player 2 Wins! Press R to restart.");
+            statusLabel.setText("Player 2 Wins!");
             timer.stop();
         } else if (p2Game.gameOver) {
-            statusLabel.setText("Player 1 Wins! Press R to restart.");
+            statusLabel.setText("Player 1 Wins!");
             timer.stop();
         }
     }
