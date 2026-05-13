@@ -142,15 +142,11 @@ public class MainMenuController {
     protected void onStartClick() {
         if (tetrisGameRadio != null && tetrisGameRadio.isSelected()) {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisBoard.fxml"));
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisLobby.fxml"));
                 Parent root = loader.load();
-                seda_project.control_alt_defeat.gamebox.tetris.controller.TetrisBoardController controller = loader.getController();
-
                 Stage stage = (Stage) startBtn.getScene().getWindow();
-                stage.setScene(new Scene(root, 1024, 768));
+                stage.setScene(new Scene(root, 800, 600));
                 stage.centerOnScreen();
-                
-                controller.startGame();
             } catch (IOException e) {
                 e.printStackTrace();
                 statusLabel.setText("Error loading Tetris: " + e.getMessage());

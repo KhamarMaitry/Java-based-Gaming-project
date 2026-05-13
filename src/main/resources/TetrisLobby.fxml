@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox alignment="CENTER" spacing="20.0" style="-fx-background-color: #222; -fx-padding: 20;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="seda_project.control_alt_defeat.gamebox.tetris.controller.TetrisLobbyController">
+    <Label text="Tetris Masters - Network" textFill="WHITE" style="-fx-font-size: 24px; -fx-font-weight: bold;" />
+    
+    <VBox fx:id="discoveryBox" alignment="CENTER" spacing="15.0">
+        <HBox alignment="CENTER" spacing="10.0">
+            <Label text="Your Name:" textFill="WHITE" />
+            <TextField fx:id="playerNameField" text="Player" />
+        </HBox>
+        <HBox alignment="CENTER" spacing="20.0">
+            <Button text="Host Game" onAction="#onHostGame" />
+            <Button text="Scan for Games" onAction="#onScanGames" />
+        </HBox>
+        <ListView fx:id="hostListView" prefHeight="150" prefWidth="300" />
+        <Button text="Join Selected" onAction="#onJoinSelected" />
+        <Button text="Play Local (Same Machine)" onAction="#onLocalPlay" />
+        <Button text="Back to Main Menu" onAction="#onBack" />
+    </VBox>
+    
+    <VBox fx:id="roomBox" alignment="CENTER" spacing="10.0" visible="false" managed="false">
+        <Label text="Game Room" textFill="WHITE" style="-fx-font-size: 18px;" />
+        <Label fx:id="roomStatusLabel" text="Waiting for Host to start..." textFill="YELLOW" />
+        <Button fx:id="startMatchBtn" text="Start Match" onAction="#onStartMatch" />
+    </VBox>
+    
+    <Label fx:id="statusLabel" text="" textFill="YELLOW" />
+</VBox>

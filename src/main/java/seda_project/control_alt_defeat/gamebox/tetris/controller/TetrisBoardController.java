@@ -12,6 +12,8 @@ import seda_project.control_alt_defeat.gamebox.tetris.model.*;
 public class TetrisBoardController {
     @FXML private Canvas p1Canvas;
     @FXML private Canvas p2Canvas;
+    @FXML private Label p1NameLabel;
+    @FXML private Label p2NameLabel;
     @FXML private Label p1ScoreLabel;
     @FXML private Label p2ScoreLabel;
     @FXML private Label statusLabel;
@@ -22,6 +24,50 @@ public class TetrisBoardController {
     private long lastUpdate = 0;
     
     private final int TILE_SIZE = 15;
+    
+    private boolean isNetworked = false;
+    private boolean isHost = false;
+    private seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkManager net;
+    private String localName = "Player 1";
+    private String remoteName = "Player 2";
+
+    public void setNetworkSettings(boolean networked, boolean host, seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkManager netManager, String local, String remote) {
+        this.isNetworked = networked;
+        this.isHost = host;
+        this.net = netManager;
+        
+        if (isNetworked) {
+            this.localName = local;
+            this.remoteName = remote;
+            
+            if (isHost) {
+                if (p1NameLabel != null) p1NameLabel.setText(localName + " (Host - Bottom)");
+                if (p2NameLabel != null) p2NameLabel.setText(remoteName + " (Top)");
+            } else {
+                if (p1NameLabel != null) p1NameLabel.setText(remoteName + " (Host - Bottom)");
+                if (p2NameLabel != null) p2NameLabel.setText(localName + " (Top)");
+            }
+
+            net.onDisconnect = (msg) -> {
+                if (timer != null) timer.stop();
+                statusLabel.setText("Network Error: " + msg);
+            };
+            
+            if (isHost) {
+                net.onMessageReceived = (msg) -> {
+                    if (msg instanceof seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage actionMsg) {
+                        applyActionToP2(actionMsg.action);
+                    }
+                };
+            } else {
+                net.onMessageReceived = (msg) -> {
+                    if (msg instanceof seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage syncMsg) {
+                        applySyncMessage(syncMsg);
+                    }
+                };
+            }
+        }
+    }
 
     public void initialize() {
         p1Game = new TetrisGame();
@@ -30,6 +76,7 @@ public class TetrisBoardController {
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
+                if (isNetworked && !isHost) return;
                 long delay = Math.max(100_000_000L, 500_000_000L - (Math.max(p1Game.linesClearedTotal, p2Game.linesClearedTotal) * 15_000_000L));
                 if (now - lastUpdate >= delay) { // dynamic tick
                     p1Game.update();
@@ -37,6 +84,7 @@ public class TetrisBoardController {
                     lastUpdate = now;
                     checkSwaps();
                     checkGameOver();
+                    if (isNetworked && isHost) broadcastState();
                     draw();
                 }
             }
@@ -52,21 +100,47 @@ public class TetrisBoardController {
     }
 
     private void handleKeyPress(KeyEvent event) {
-        switch (event.getCode()) {
-            case W -> p1Game.rotate();
-            case A -> p1Game.moveLeft();
-            case D -> p1Game.moveRight();
-            case S -> p1Game.drop();
-            
-            case UP -> p2Game.rotate();
-            case LEFT -> p2Game.moveLeft();
-            case RIGHT -> p2Game.moveRight();
-            case DOWN -> p2Game.drop();
-            default -> {}
+        if (!isNetworked) {
+            switch (event.getCode()) {
+                case W -> p1Game.rotate();
+                case A -> p1Game.moveLeft();
+                case D -> p1Game.moveRight();
+                case S -> p1Game.drop();
+                
+                case UP -> p2Game.rotate();
+                case LEFT -> p2Game.moveLeft();
+                case RIGHT -> p2Game.moveRight();
+                case DOWN -> p2Game.drop();
+                default -> {}
+            }
+            checkSwaps();
+            checkGameOver();
+            draw();
+        } else {
+            if (isHost) {
+                switch (event.getCode()) {
+                    case W -> p1Game.rotate();
+                    case A -> p1Game.moveLeft();
+                    case D -> p1Game.moveRight();
+                    case S -> p1Game.drop();
+                    default -> {}
+                }
+                checkSwaps();
+                checkGameOver();
+                broadcastState();
+                draw();
+            } else {
+                seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action = null;
+                switch (event.getCode()) {
+                    case W, UP -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE;
+                    case A, LEFT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT;
+                    case D, RIGHT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT;
+                    case S, DOWN -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP;
+                    default -> {}
+                }
+                if (action != null) net.send(new seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage(action));
+            }
         }
-        checkSwaps();
-        checkGameOver();
-        draw();
     }
     
     private void checkGameOver() {
@@ -114,7 +188,7 @@ public class TetrisBoardController {
         }
 
         if (game.currentPiece != null && !game.gameOver) {
-            for (Point p : game.currentPiece.blocks) {
+            for (Piece.Point p : game.currentPiece.blocks) {
                 int px = game.currentPiece.x + p.x();
                 int py = game.currentPiece.y + p.y();
                 if (py >= 0 && py < Board.HEIGHT) {
@@ -146,6 +220,7 @@ public class TetrisBoardController {
     
     @FXML
     public void onRestartClick() {
+        if (isNetworked && !isHost) return;
         p1Game = new TetrisGame();
         p2Game = new TetrisGame();
         statusLabel.setText("Tetris Masters");
@@ -157,6 +232,7 @@ public class TetrisBoardController {
     @FXML
     public void onMainMenuClick() {
         if (timer != null) timer.stop();
+        if (net != null) net.close();
         try {
             javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             javafx.scene.Parent root = loader.load();
@@ -169,7 +245,7 @@ public class TetrisBoardController {
     }
     @FXML
     public void onDesignBlockClick() {
-        javafx.scene.control.Dialog<PieceShape> dialog = new javafx.scene.control.Dialog<>();
+        javafx.scene.control.Dialog<Piece.PieceShape> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Custom Block Designer");
         javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
         javafx.scene.control.ToggleButton[][] buttons = new javafx.scene.control.ToggleButton[4][4];
@@ -187,23 +263,127 @@ public class TetrisBoardController {
         
         dialog.setResultConverter(btn -> {
             if (btn == javafx.scene.control.ButtonType.OK) {
-                java.util.List<Point> pts = new java.util.ArrayList<>();
+                java.util.List<Piece.Point> pts = new java.util.ArrayList<>();
                 for(int y=0; y<4; y++){
                     for(int x=0; x<4; x++){
                         if(buttons[y][x].isSelected()){
-                            pts.add(new Point(x-1, y-1));
+                            pts.add(new Piece.Point(x-1, y-1));
                         }
                     }
                 }
                 if(pts.isEmpty()) return null;
-                return new PieceShape(pts.toArray(new Point[0]), colorPicker.getValue(), true);
+                return new Piece.PieceShape(pts.toArray(new Piece.Point[0]), colorPicker.getValue(), true);
             }
             return null;
         });
         
         dialog.showAndWait().ifPresent(shape -> {
-            PieceShape.CUSTOM_SHAPES.add(shape);
+            Piece.PieceShape.CUSTOM_SHAPES.add(shape);
         });
         p1Canvas.requestFocus();
+    }
+
+    private void applyActionToP2(seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action) {
+        switch (action) {
+            case ROTATE -> p2Game.rotate();
+            case LEFT -> p2Game.moveLeft();
+            case RIGHT -> p2Game.moveRight();
+            case DROP -> p2Game.drop();
+        }
+        checkSwaps();
+        checkGameOver();
+        broadcastState();
+        draw();
+    }
+
+    private void broadcastState() {
+        seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage msg = new seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage();
+        msg.p1Grid = serializeGrid(p1Game.board.getGrid());
+        msg.p2Grid = serializeGrid(p2Game.board.getGrid());
+        msg.p1Score = p1Game.score;
+        msg.p2Score = p2Game.score;
+        msg.p1GameOver = p1Game.gameOver;
+        msg.p2GameOver = p2Game.gameOver;
+        if (p1Game.currentPiece != null) {
+            msg.p1Px = p1Game.currentPiece.x;
+            msg.p1Py = p1Game.currentPiece.y;
+            msg.p1Blocks = serializeBlocks(p1Game.currentPiece.blocks);
+            msg.p1Color = p1Game.currentPiece.shapeData.color.toString();
+        }
+        if (p2Game.currentPiece != null) {
+            msg.p2Px = p2Game.currentPiece.x;
+            msg.p2Py = p2Game.currentPiece.y;
+            msg.p2Blocks = serializeBlocks(p2Game.currentPiece.blocks);
+            msg.p2Color = p2Game.currentPiece.shapeData.color.toString();
+        }
+        if (p1Game.swapPowerUp != null) {
+            msg.powerUpX = p1Game.swapPowerUp.x();
+            msg.powerUpY = p1Game.swapPowerUp.y();
+        } else if (p2Game.swapPowerUp != null) {
+            msg.powerUpX = p2Game.swapPowerUp.x();
+            msg.powerUpY = p2Game.swapPowerUp.y();
+        }
+        msg.statusText = statusLabel.getText();
+        net.send(msg);
+    }
+
+    private String[][] serializeGrid(Color[][] grid) {
+        String[][] sGrid = new String[grid.length][grid[0].length];
+        for (int y=0; y<grid.length; y++) {
+            for (int x=0; x<grid[y].length; x++) {
+                if (grid[y][x] != null) sGrid[y][x] = grid[y][x].toString();
+            }
+        }
+        return sGrid;
+    }
+
+    private int[] serializeBlocks(Piece.Point[] blocks) {
+        int[] arr = new int[blocks.length * 2];
+        for (int i=0; i<blocks.length; i++) {
+            arr[i*2] = blocks[i].x();
+            arr[i*2+1] = blocks[i].y();
+        }
+        return arr;
+    }
+
+    private void applySyncMessage(seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage msg) {
+        parseGrid(msg.p1Grid, p1Game.board);
+        parseGrid(msg.p2Grid, p2Game.board);
+        p1Game.score = msg.p1Score;
+        p2Game.score = msg.p2Score;
+        p1Game.gameOver = msg.p1GameOver;
+        p2Game.gameOver = msg.p2GameOver;
+        if (msg.p1Blocks != null) p1Game.currentPiece = createDummyPiece(msg.p1Px, msg.p1Py, msg.p1Blocks, msg.p1Color);
+        else p1Game.currentPiece = null;
+        if (msg.p2Blocks != null) p2Game.currentPiece = createDummyPiece(msg.p2Px, msg.p2Py, msg.p2Blocks, msg.p2Color);
+        else p2Game.currentPiece = null;
+        if (msg.powerUpX >= 0) {
+            p1Game.swapPowerUp = new Piece.Point(msg.powerUpX, msg.powerUpY);
+            p2Game.swapPowerUp = p1Game.swapPowerUp;
+        } else {
+            p1Game.swapPowerUp = null;
+            p2Game.swapPowerUp = null;
+        }
+        statusLabel.setText(msg.statusText);
+        draw();
+    }
+
+    private void parseGrid(String[][] gridStrings, Board board) {
+        Color[][] grid = board.getGrid();
+        for (int y = 0; y < gridStrings.length; y++) {
+            for (int x = 0; x < gridStrings[y].length; x++) {
+                grid[y][x] = gridStrings[y][x] != null ? Color.valueOf(gridStrings[y][x]) : null;
+            }
+        }
+    }
+
+    private Piece createDummyPiece(int px, int py, int[] blocks, String colorStr) {
+        Piece.Point[] pts = new Piece.Point[blocks.length/2];
+        for (int i=0; i<pts.length; i++) pts[i] = new Piece.Point(blocks[i*2], blocks[i*2+1]);
+        Piece.PieceShape shape = new Piece.PieceShape(pts, Color.valueOf(colorStr), false);
+        Piece piece = new Piece(shape);
+        piece.x = px;
+        piece.y = py;
+        return piece;
     }
 }
