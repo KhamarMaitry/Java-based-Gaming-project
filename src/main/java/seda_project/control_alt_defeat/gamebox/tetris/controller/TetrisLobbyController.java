@@ -1,0 +1,172 @@
+package seda_project.control_alt_defeat.gamebox.tetris.controller;
+
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import seda_project.control_alt_defeat.gamebox.tetris.network.*;
+
+public class TetrisLobbyController {
+    @FXML private TextField playerNameField;
+    @FXML private ListView<NetworkDiscovery.HostInfo> hostListView;
+    @FXML private Label statusLabel;
+    
+    @FXML private VBox discoveryBox;
+    @FXML private VBox roomBox;
+    @FXML private Label roomStatusLabel;
+    @FXML private Button startMatchBtn;
+
+    private NetworkDiscovery discovery;
+    private TetrisNetworkManager net;
+    private boolean isHost = false;
+    private String playerName;
+    private String remoteName = "Opponent";
+    
+    public void initialize() {
+        discovery = new NetworkDiscovery();
+    }
+    
+    @FXML
+    public void onLocalPlay() {
+        startGameScene(false, false);
+    }
+
+    @FXML
+    public void onHostGame() {
+        playerName = playerNameField.getText();
+        statusLabel.setText("Hosting on port 8080. Broadcasting...");
+        try {
+            net = new TetrisNetworkManager();
+            new Thread(() -> {
+                try {
+                    net.hostGame(8080); // Wait for connection
+                    javafx.application.Platform.runLater(() -> {
+                        discovery.stopBroadcasting();
+                        enterRoom(true);
+                    });
+                } catch (Exception e) {}
+            }).start();
+            discovery.startBroadcasting(playerName, 8080);
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    @FXML
+    public void onScanGames() {
+        hostListView.getItems().clear();
+        statusLabel.setText("Scanning for local hosts...");
+        discovery.startListening(info -> {
+            javafx.application.Platform.runLater(() -> {
+                boolean exists = false;
+                for (NetworkDiscovery.HostInfo item : hostListView.getItems()) {
+                    if (item.ipAddress.equals(info.ipAddress)) exists = true;
+                }
+                if (!exists) hostListView.getItems().add(info);
+            });
+        });
+    }
+
+    @FXML
+    public void onJoinSelected() {
+        NetworkDiscovery.HostInfo selected = hostListView.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+        
+        playerName = playerNameField.getText();
+        discovery.stopListening();
+        
+        statusLabel.setText("Connecting to " + selected.hostName + "...");
+        net = new TetrisNetworkManager();
+        new Thread(() -> {
+            try {
+                net.joinGame(selected.ipAddress, selected.tcpPort);
+                javafx.application.Platform.runLater(() -> enterRoom(false));
+            } catch (Exception e) {
+                javafx.application.Platform.runLater(() -> statusLabel.setText("Connection failed."));
+            }
+        }).start();
+    }
+    
+    private void enterRoom(boolean host) {
+        this.isHost = host;
+        discoveryBox.setVisible(false);
+        discoveryBox.setManaged(false);
+        roomBox.setVisible(true);
+        roomBox.setManaged(true);
+        statusLabel.setText("Connected!");
+        
+        startMatchBtn.setDisable(!isHost);
+        if (isHost) roomStatusLabel.setText("You are the Host. Start when ready!");
+        else roomStatusLabel.setText("Waiting for Host to start...");
+        
+        // Send our name immediately
+        net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.SET_NAME, playerName));
+        
+        net.onMessageReceived = msg -> {
+            if (msg instanceof TetrisNetworkMessages.SystemMessage sysMsg) {
+                if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.SET_NAME) {
+                    remoteName = sysMsg.payload;
+                } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.START_GAME) {
+                    startGameScene(true, false);
+                }
+            }
+        };
+        
+        net.onDisconnect = msg -> {
+            statusLabel.setText("Opponent disconnected.");
+            roomBox.setVisible(false); roomBox.setManaged(false);
+            discoveryBox.setVisible(true); discoveryBox.setManaged(true);
+        };
+    }
+    
+    @FXML
+    public void onStartMatch() {
+        if (isHost) {
+            net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.START_GAME, ""));
+            startGameScene(true, true);
+        }
+    }
+
+    @FXML
+    public void onBack() {
+        if (discovery != null) {
+            discovery.stopBroadcasting();
+            discovery.stopListening();
+        }
+        if (net != null) net.close();
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/MainMenu.fxml"));
+            Parent root = loader.load();
+            Stage stage = (Stage) statusLabel.getScene().getWindow();
+            stage.setScene(new Scene(root, 800, 600));
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
+    private void startGameScene(boolean networked, boolean host) {
+        if (discovery != null) {
+            discovery.stopBroadcasting();
+            discovery.stopListening();
+        }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisBoard.fxml"));
+            Parent root = loader.load();
+            TetrisBoardController controller = loader.getController();
+            
+            if (networked) {
+                controller.setNetworkSettings(networked, host, net, playerName, remoteName);
+            } else {
+                controller.setNetworkSettings(false, false, null, "Player 1", "Player 2");
+            }
+            
+            Stage stage = (Stage) statusLabel.getScene().getWindow();
+            stage.setScene(new Scene(root, 800, 600));
+            stage.centerOnScreen();
+            
+            controller.startGame();
+        } catch (Exception e) {
+            e.printStackTrace();
+            statusLabel.setText("Error starting game.");
+        }
+    }
+}

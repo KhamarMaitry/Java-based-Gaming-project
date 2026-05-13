@@ -10,7 +10,7 @@ public class Board {
     public Color[][] getGrid() { return grid; }
 
     public boolean isValid(Piece piece, int newX, int newY) {
-        for (Point p : piece.blocks) {
+        for (Piece.Point p : piece.blocks) {
             int x = newX + p.x();
             int y = newY + p.y();
             if (x < 0 || x >= WIDTH || y >= HEIGHT) return false;
@@ -20,7 +20,7 @@ public class Board {
     }
 
     public void place(Piece piece) {
-        for (Point p : piece.blocks) {
+        for (Piece.Point p : piece.blocks) {
             int x = piece.x + p.x();
             int y = piece.y + p.y();
             if (y >= 0 && y < HEIGHT && x >= 0 && x < WIDTH) {

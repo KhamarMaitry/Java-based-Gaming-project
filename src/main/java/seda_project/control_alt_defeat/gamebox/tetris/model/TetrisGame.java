@@ -9,7 +9,7 @@ public class TetrisGame {
     public boolean gameOver;
     public boolean swapTriggered = false;
     public int linesClearedTotal = 0;
-    public Point swapPowerUp = null;
+    public Piece.Point swapPowerUp = null;
     private Random random = new Random();
 
     public TetrisGame() {
@@ -18,8 +18,8 @@ public class TetrisGame {
     }
 
     public void spawnPiece() {
-        java.util.List<PieceShape> pool = new java.util.ArrayList<>(PieceShape.STANDARD_SHAPES);
-        pool.addAll(PieceShape.CUSTOM_SHAPES);
+        java.util.List<Piece.PieceShape> pool = new java.util.ArrayList<>(Piece.PieceShape.STANDARD_SHAPES);
+        pool.addAll(Piece.PieceShape.CUSTOM_SHAPES);
         currentPiece = new Piece(pool.get(random.nextInt(pool.size())));
         currentPiece.x = Board.WIDTH / 2;
         currentPiece.y = 0;
@@ -31,14 +31,14 @@ public class TetrisGame {
             int px = random.nextInt(Board.WIDTH);
             int py = random.nextInt(Board.HEIGHT / 2) + 5;
             if (board.getGrid()[py][px] == null) {
-                swapPowerUp = new Point(px, py);
+                swapPowerUp = new Piece.Point(px, py);
             }
         }
     }
 
     public void checkPowerUp() {
         if (swapPowerUp != null && currentPiece != null) {
-            for (Point p : currentPiece.blocks) {
+            for (Piece.Point p : currentPiece.blocks) {
                 if (currentPiece.x + p.x() == swapPowerUp.x() && currentPiece.y + p.y() == swapPowerUp.y()) {
                     swapTriggered = true;
                     swapPowerUp = null;
