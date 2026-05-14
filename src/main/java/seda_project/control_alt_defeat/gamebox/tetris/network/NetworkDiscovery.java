@@ -70,7 +70,7 @@ public class NetworkDiscovery {
                     }
                 }
             } catch (Exception e) {
-                // Socket closed or error
+                //Socket closed
             }
         }).start();
     }

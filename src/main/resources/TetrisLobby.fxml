@@ -4,7 +4,9 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
 
@@ -21,6 +23,19 @@
     <!-- Discovery / Setup Panel -->
     <VBox fx:id="discoveryBox" styleClass="config-box" alignment="CENTER" spacing="18.0">
 
+        <!-- Mode Selection -->
+        <VBox alignment="CENTER" spacing="10.0">
+            <Label styleClass="subtitle-label" text="Game Mode" />
+            <HBox alignment="CENTER" spacing="20.0">
+                <RadioButton fx:id="localModeRadio" selected="true" text="Local (Same Machine)">
+                    <toggleGroup>
+                        <ToggleGroup fx:id="modeGroup" />
+                    </toggleGroup>
+                </RadioButton>
+                <RadioButton fx:id="networkModeRadio" text="Network (LAN)" toggleGroup="$modeGroup" />
+            </HBox>
+        </VBox>
+
         <!-- Player Name -->
         <VBox alignment="CENTER" spacing="10.0">
             <Label styleClass="subtitle-label" text="Player Name" />
@@ -34,16 +49,16 @@
             </HBox>
         </VBox>
 
-        <!-- Game Mode Buttons -->
+        <!-- Game Buttons -->
         <VBox alignment="CENTER" spacing="12.0">
-            <Label styleClass="subtitle-label" text="Game Mode" />
+            <Label styleClass="subtitle-label" text="Actions" />
             <HBox alignment="CENTER" spacing="20.0">
-                <Button text="Play Local" onAction="#onLocalPlay" styleClass="button" prefWidth="180" />
-                <Button text="Host LAN Game" onAction="#onHostGame" styleClass="button" prefWidth="180" />
+                <Button fx:id="playLocalBtn" text="Play Local" onAction="#onLocalPlay" styleClass="button" prefWidth="180" />
+                <Button fx:id="hostLanBtn" text="Host LAN Game" onAction="#onHostGame" styleClass="button" prefWidth="180" />
             </HBox>
             <HBox alignment="CENTER" spacing="20.0">
-                <Button text="Scan for Games" onAction="#onScanGames" styleClass="secondary-button" prefWidth="180" />
-                <Button text="Join Selected" onAction="#onJoinSelected" styleClass="secondary-button" prefWidth="180" />
+                <Button fx:id="scanGamesBtn" text="Scan for Games" onAction="#onScanGames" styleClass="secondary-button" prefWidth="180" />
+                <Button fx:id="joinSelectedBtn" text="Join Selected" onAction="#onJoinSelected" styleClass="secondary-button" prefWidth="180" />
             </HBox>
         </VBox>
 
