@@ -8,6 +8,7 @@ public class TetrisGame {
     public int score;
     public boolean gameOver;
     public boolean swapTriggered = false;
+    public boolean opponentGameOver = false;
     public int linesClearedTotal = 0;
     public Piece.Point swapPowerUp = null;
     private Random random = new Random();
@@ -27,12 +28,19 @@ public class TetrisGame {
             gameOver = true;
         }
         
-        if (swapPowerUp == null && random.nextDouble() < 0.1) {
+        if (!opponentGameOver && swapPowerUp == null && random.nextDouble() < 0.1) {
             int px = random.nextInt(Board.WIDTH);
             int py = random.nextInt(Board.HEIGHT / 2) + 5;
             if (board.getGrid()[py][px] == null) {
                 swapPowerUp = new Piece.Point(px, py);
             }
+        }
+    }
+
+    public void setOpponentGameOver(boolean over) {
+        this.opponentGameOver = over;
+        if (over) {
+            this.swapPowerUp = null;
         }
     }
 

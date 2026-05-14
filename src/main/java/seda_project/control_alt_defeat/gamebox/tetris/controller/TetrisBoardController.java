@@ -174,8 +174,10 @@ public class TetrisBoardController {
             }
             timer.stop();
         } else if (p1Game.gameOver) {
+            p2Game.setOpponentGameOver(true);
             statusLabel.setText(getP1Name() + " Game Over - " + getP2Name() + " continues");
         } else if (p2Game.gameOver) {
+            p1Game.setOpponentGameOver(true);
             statusLabel.setText(getP2Name() + " Game Over - " + getP1Name() + " continues");
         }
     }
@@ -184,6 +186,10 @@ public class TetrisBoardController {
         if (p1Game.swapTriggered || p2Game.swapTriggered) {
             p1Game.swapTriggered = false;
             p2Game.swapTriggered = false;
+
+            if (p1Game.gameOver || p2Game.gameOver) {
+                return;
+            }
 
             // Swap the game objects
             TetrisGame temp = p1Game;
@@ -353,11 +359,12 @@ public class TetrisBoardController {
             msg.p2Color = p2Game.currentPiece.shapeData.color.toString();
         }
         if (p1Game.swapPowerUp != null) {
-            msg.powerUpX = p1Game.swapPowerUp.x();
-            msg.powerUpY = p1Game.swapPowerUp.y();
-        } else if (p2Game.swapPowerUp != null) {
-            msg.powerUpX = p2Game.swapPowerUp.x();
-            msg.powerUpY = p2Game.swapPowerUp.y();
+            msg.p1PowerUpX = p1Game.swapPowerUp.x();
+            msg.p1PowerUpY = p1Game.swapPowerUp.y();
+        }
+        if (p2Game.swapPowerUp != null) {
+            msg.p2PowerUpX = p2Game.swapPowerUp.x();
+            msg.p2PowerUpY = p2Game.swapPowerUp.y();
         }
         msg.statusText = statusLabel.getText();
         net.send(msg);
@@ -393,11 +400,14 @@ public class TetrisBoardController {
         else p1Game.currentPiece = null;
         if (msg.p2Blocks != null) p2Game.currentPiece = createDummyPiece(msg.p2Px, msg.p2Py, msg.p2Blocks, msg.p2Color);
         else p2Game.currentPiece = null;
-        if (msg.powerUpX >= 0) {
-            p1Game.swapPowerUp = new Piece.Point(msg.powerUpX, msg.powerUpY);
-            p2Game.swapPowerUp = p1Game.swapPowerUp;
+        if (msg.p1PowerUpX >= 0) {
+            p1Game.swapPowerUp = new Piece.Point(msg.p1PowerUpX, msg.p1PowerUpY);
         } else {
             p1Game.swapPowerUp = null;
+        }
+        if (msg.p2PowerUpX >= 0) {
+            p2Game.swapPowerUp = new Piece.Point(msg.p2PowerUpX, msg.p2PowerUpY);
+        } else {
             p2Game.swapPowerUp = null;
         }
         statusLabel.setText(msg.statusText);
