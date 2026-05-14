@@ -18,14 +18,14 @@ public class GameBox extends Application {
     public void start(Stage stage) throws IOException {
 
         stage.setTitle("GameBox");
-        stage.centerOnScreen();
-        stage.show();
+        stage.setMaximized(true);
         stage.setOnCloseRequest(_ -> cleanExit());
 
         final var fxmlUrl = GameBox.class.getResource("/MainMenu.fxml");
         final var loader = new FXMLLoader(fxmlUrl);
-        final var mainMenuScene = new Scene(loader.load(), 800, 600);
+        final var mainMenuScene = new Scene(loader.load());
         stage.setScene(mainMenuScene);
+        stage.show();
         logger.debug("Startup completed");
     }
 

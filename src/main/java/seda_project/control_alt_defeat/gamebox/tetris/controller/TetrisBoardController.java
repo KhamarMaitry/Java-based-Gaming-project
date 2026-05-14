@@ -206,8 +206,10 @@ public class TetrisBoardController {
     private void draw() {
         drawGame(p1Game, p1Canvas.getGraphicsContext2D(), false);
         drawGame(p2Game, p2Canvas.getGraphicsContext2D(), true);
-        p1ScoreLabel.setText("Score: " + p1Game.score);
-        p2ScoreLabel.setText("Score: " + p2Game.score);
+        javafx.application.Platform.runLater(() -> {
+            if (p1ScoreLabel != null) p1ScoreLabel.setText("Score: " + p1Game.score);
+            if (p2ScoreLabel != null) p2ScoreLabel.setText("Score: " + p2Game.score);
+        });
     }
 
     private void drawGame(TetrisGame game, GraphicsContext gc, boolean inverted) {
@@ -272,9 +274,7 @@ public class TetrisBoardController {
         try {
             javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             javafx.scene.Parent root = loader.load();
-            javafx.stage.Stage stage = (javafx.stage.Stage) p1Canvas.getScene().getWindow();
-            stage.setScene(new javafx.scene.Scene(root, 800, 600));
-            stage.centerOnScreen();
+            p1Canvas.getScene().setRoot(root);
         } catch (java.io.IOException e) {
             e.printStackTrace();
         }
