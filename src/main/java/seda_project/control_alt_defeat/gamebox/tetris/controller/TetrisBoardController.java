@@ -31,26 +31,43 @@ public class TetrisBoardController {
     private String localName = "Player 1";
     private String remoteName = "Player 2";
 
+    private String getP1Name() {
+        if (!isNetworked) return localName;
+        return isHost ? localName : remoteName;
+    }
+    
+    private String getP2Name() {
+        if (!isNetworked) return remoteName;
+        return isHost ? remoteName : localName;
+    }
+
     public void setNetworkSettings(boolean networked, boolean host, seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkManager netManager, String local, String remote) {
         this.isNetworked = networked;
         this.isHost = host;
         this.net = netManager;
+        this.localName = (local != null && !local.trim().isEmpty()) ? local : "Player 1";
+        this.remoteName = (remote != null && !remote.trim().isEmpty()) ? remote : "Player 2";
         
         if (isNetworked) {
-            this.localName = local;
-            this.remoteName = remote;
-            
             if (isHost) {
-                if (p1NameLabel != null) p1NameLabel.setText(localName + " (Host - Bottom)");
-                if (p2NameLabel != null) p2NameLabel.setText(remoteName + " (Top)");
+                if (p1NameLabel != null) p1NameLabel.setText(this.localName);
+                if (p2NameLabel != null) p2NameLabel.setText(this.remoteName);
             } else {
-                if (p1NameLabel != null) p1NameLabel.setText(remoteName + " (Host - Bottom)");
-                if (p2NameLabel != null) p2NameLabel.setText(localName + " (Top)");
+                if (p1NameLabel != null) p1NameLabel.setText(this.remoteName);
+                if (p2NameLabel != null) p2NameLabel.setText(this.localName);
             }
 
             net.onDisconnect = (msg) -> {
-                if (timer != null) timer.stop();
-                statusLabel.setText("Network Error: " + msg);
+                javafx.application.Platform.runLater(() -> {
+                    if (timer != null) timer.stop();
+                    statusLabel.setText("Network Error: " + msg);
+                    javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                    alert.setTitle("Connection Lost");
+                    alert.setHeaderText(null);
+                    alert.setContentText("The LAN connection is lost go back to Main Menu");
+                    alert.showAndWait();
+                    onMainMenuClick();
+                });
             };
             
             if (isHost) {
@@ -66,6 +83,9 @@ public class TetrisBoardController {
                     }
                 };
             }
+        } else {
+            if (p1NameLabel != null) p1NameLabel.setText(this.localName);
+            if (p2NameLabel != null) p2NameLabel.setText(this.remoteName);
         }
     }
 
@@ -145,14 +165,18 @@ public class TetrisBoardController {
     
     private void checkGameOver() {
         if (p1Game.gameOver && p2Game.gameOver) {
-            statusLabel.setText("Draw!");
+            if (p1Game.score > p2Game.score) {
+                statusLabel.setText(getP1Name() + " Wins!");
+            } else if (p2Game.score > p1Game.score) {
+                statusLabel.setText(getP2Name() + " Wins!");
+            } else {
+                statusLabel.setText("Draw!");
+            }
             timer.stop();
         } else if (p1Game.gameOver) {
-            statusLabel.setText("Player 2 Wins!");
-            timer.stop();
+            statusLabel.setText(getP1Name() + " Game Over - " + getP2Name() + " continues");
         } else if (p2Game.gameOver) {
-            statusLabel.setText("Player 1 Wins!");
-            timer.stop();
+            statusLabel.setText(getP2Name() + " Game Over - " + getP1Name() + " continues");
         }
     }
 
