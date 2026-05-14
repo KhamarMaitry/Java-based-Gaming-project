@@ -46,7 +46,7 @@
         <!-- LAN Host List -->
         <VBox alignment="CENTER" spacing="8.0">
             <Label text="Available LAN Hosts:" />
-            <ListView fx:id="hostListView" prefHeight="120" prefWidth="140" />
+            <ListView fx:id="hostListView" prefHeight="120" prefWidth="200" maxWidth="200" minHeight="80" minWidth="200" />
         </VBox>
 
         <Button text="Back to Launcher" onAction="#onBack" styleClass="secondary-button" />
