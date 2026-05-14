@@ -11,6 +11,7 @@ import seda_project.control_alt_defeat.gamebox.tetris.network.*;
 
 public class TetrisLobbyController {
     @FXML private TextField playerNameField;
+    @FXML private TextField player2NameField;
     @FXML private ListView<NetworkDiscovery.HostInfo> hostListView;
     @FXML private Label statusLabel;
     
@@ -164,7 +165,8 @@ public class TetrisLobbyController {
                 controller.setNetworkSettings(networked, host, net, playerName, remoteName);
             } else {
                 String p1 = (playerNameField != null && playerNameField.getText() != null && !playerNameField.getText().trim().isEmpty()) ? playerNameField.getText() : "Player 1";
-                controller.setNetworkSettings(false, false, null, p1, "Player 2");
+                String p2 = (player2NameField != null && player2NameField.getText() != null && !player2NameField.getText().trim().isEmpty()) ? player2NameField.getText() : "Player 2";
+                controller.setNetworkSettings(false, false, null, p1, p2);
             }
             
             statusLabel.getScene().setRoot(root);
