@@ -118,7 +118,7 @@ public class TetrisLobbyController {
                 statusLabel.setText("Opponent disconnected.");
                 roomBox.setVisible(false); roomBox.setManaged(false);
                 discoveryBox.setVisible(true); discoveryBox.setManaged(true);
-                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                Alert alert = new Alert(Alert.AlertType.INFORMATION);
                 alert.setTitle("Connection Lost");
                 alert.setHeaderText(null);
                 alert.setContentText("The LAN connection is lost go back to Main Menu");
@@ -146,8 +146,7 @@ public class TetrisLobbyController {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             Parent root = loader.load();
-            Stage stage = (Stage) statusLabel.getScene().getWindow();
-            stage.setScene(new Scene(root, 800, 600));
+            statusLabel.getScene().setRoot(root);
         } catch (Exception e) { e.printStackTrace(); }
     }
 
@@ -168,9 +167,7 @@ public class TetrisLobbyController {
                 controller.setNetworkSettings(false, false, null, p1, "Player 2");
             }
             
-            Stage stage = (Stage) statusLabel.getScene().getWindow();
-            stage.setScene(new Scene(root, 800, 600));
-            stage.centerOnScreen();
+            statusLabel.getScene().setRoot(root);
             
             controller.startGame();
         } catch (Exception e) {

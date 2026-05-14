@@ -219,8 +219,7 @@ public class GameBoardController implements GameController.GameView {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             Parent root = loader.load();
-            Stage stage = (Stage) menuBtn.getScene().getWindow();
-            stage.setScene(new Scene(root, 800, 600));
+            menuBtn.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
         }

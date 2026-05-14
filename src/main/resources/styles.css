@@ -156,6 +156,33 @@
     -fx-padding: 15px 50px;
 }
 
+.game-select-button {
+    -fx-background-color: linear-gradient(to bottom right, #1a1a3a, #3a3a6a);
+    -fx-text-fill: white;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 30px 50px;
+    -fx-background-radius: 20px;
+    -fx-cursor: hand;
+    -fx-border-color: rgba(79, 172, 254, 0.6);
+    -fx-border-radius: 20px;
+    -fx-border-width: 2px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.25), 15, 0, 0, 6);
+    -fx-min-width: 260px;
+    -fx-min-height: 120px;
+}
+
+.game-select-button:hover {
+    -fx-background-color: linear-gradient(to bottom right, #2a2a5a, #5050a0);
+    -fx-border-color: #00f2fe;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.6), 20, 0, 0, 8);
+}
+
+.game-select-button:pressed {
+    -fx-background-color: linear-gradient(to bottom right, #111130, #2a2a55);
+    -fx-translate-y: 2px;
+}
+
 .secondary-button {
     -fx-background-color: rgba(0, 0, 0, 0.5);
     -fx-border-color: #4facfe;
