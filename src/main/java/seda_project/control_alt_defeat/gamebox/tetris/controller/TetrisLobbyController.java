@@ -83,8 +83,26 @@ public class TetrisLobbyController {
     public void onScanGames() {
         hostListView.getItems().clear();
         statusLabel.setText("Scanning for local hosts...");
+
+        java.util.Set<String> myIps = new java.util.HashSet<>();
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = interfaces.nextElement();
+                if (iface.isLoopback() || !iface.isUp()) continue;
+                java.util.Enumeration<java.net.InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    java.net.InetAddress addr = addresses.nextElement();
+                    myIps.add(addr.getHostAddress());
+                }
+            }
+            myIps.add(java.net.InetAddress.getLocalHost().getHostAddress());
+        } catch (Exception e) {}
+
         discovery.startListening(info -> {
             javafx.application.Platform.runLater(() -> {
+                if (myIps.contains(info.ipAddress) || info.ipAddress.equals("127.0.0.1")) return;
+
                 boolean exists = false;
                 for (NetworkDiscovery.HostInfo item : hostListView.getItems()) {
                     if (item.ipAddress.equals(info.ipAddress)) exists = true;
