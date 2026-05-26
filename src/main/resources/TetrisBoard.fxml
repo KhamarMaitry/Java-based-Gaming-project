@@ -14,13 +14,13 @@
 
     <VBox alignment="CENTER" spacing="20.0">
         <HBox alignment="CENTER" spacing="20.0">
-            <Label fx:id="p2NameLabel" text="Player 2" styleClass="score-label" prefWidth="220" style="-fx-alignment: center-right;" />
+            <Label fx:id="p2NameLabel" text="Player 2" styleClass="score-label" prefWidth="280" style="-fx-alignment: center-right;" />
             <Canvas fx:id="p2Canvas" width="150" height="300" />
             <Label fx:id="p2ScoreLabel" text="Score: 0" styleClass="score-label" prefWidth="180" />
         </HBox>
 
         <HBox alignment="CENTER" spacing="20.0">
-            <Label fx:id="p1NameLabel" text="Player 1" styleClass="score-label" prefWidth="220" style="-fx-alignment: center-right;" />
+            <Label fx:id="p1NameLabel" text="Player 1" styleClass="score-label" prefWidth="280" style="-fx-alignment: center-right;" />
             <Canvas fx:id="p1Canvas" width="150" height="300" />
             <Label fx:id="p1ScoreLabel" text="Score: 0" styleClass="score-label" prefWidth="180" />
         </HBox>

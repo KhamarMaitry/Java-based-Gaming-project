@@ -49,8 +49,12 @@ public class TetrisLobbyController {
         if (player2NameField != null) player2NameField.setDisable(!isLocal);
         if (playLocalBtn != null) playLocalBtn.setDisable(!isLocal);
 
-        if (hostLanBtn != null) hostLanBtn.setDisable(isLocal);
-        if (scanGamesBtn != null) scanGamesBtn.setDisable(isLocal);
+        if (hostLanBtn != null) {
+            hostLanBtn.setDisable(isLocal || (scanGamesBtn != null && "Stop Scanning".equals(scanGamesBtn.getText())));
+        }
+        if (scanGamesBtn != null) {
+            scanGamesBtn.setDisable(isLocal || (hostLanBtn != null && "Stop Hosting".equals(hostLanBtn.getText())));
+        }
         if (joinSelectedBtn != null) joinSelectedBtn.setDisable(isLocal);
         if (hostListView != null) hostListView.setDisable(isLocal);
     }
@@ -62,25 +66,60 @@ public class TetrisLobbyController {
 
     @FXML
     public void onHostGame() {
+        if ("Stop Hosting".equals(hostLanBtn.getText())) {
+            if (discovery != null) discovery.stopBroadcasting();
+            if (net != null) {
+                net.close();
+                net = null;
+            }
+            hostLanBtn.setText("Host LAN");
+            updateModeSettings();
+            statusLabel.setText("Hosting stopped.");
+            return;
+        }
+
+        hostLanBtn.setText("Stop Hosting");
+        updateModeSettings();
+
         playerName = playerNameField.getText();
-        statusLabel.setText("Hosting on port 8080. Broadcasting...");
+        String hostIp = "127.0.0.1";
+        try {
+            hostIp = java.net.InetAddress.getLocalHost().getHostAddress();
+        } catch (Exception e) {}
         try {
             net = new TetrisNetworkManager();
+            int actualPort = net.startHosting();
+            statusLabel.setText("Hosting on " + hostIp + ":" + actualPort + "...");
             new Thread(() -> {
                 try {
-                    net.hostGame(8080); // Wait for connection
+                    net.waitForConnection();
                     javafx.application.Platform.runLater(() -> {
                         discovery.stopBroadcasting();
                         enterRoom(true);
                     });
                 } catch (Exception e) {}
             }).start();
-            discovery.startBroadcasting(playerName, 8080);
-        } catch (Exception e) { e.printStackTrace(); }
+            discovery.startBroadcasting(playerName, actualPort);
+        } catch (Exception e) {
+            statusLabel.setText("Failed to host: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     @FXML
     public void onScanGames() {
+        if ("Stop Scanning".equals(scanGamesBtn.getText())) {
+            if (discovery != null) discovery.stopListening();
+            scanGamesBtn.setText("Scan Games");
+            updateModeSettings();
+            statusLabel.setText("Scanning stopped.");
+            hostListView.getItems().clear();
+            return;
+        }
+
+        scanGamesBtn.setText("Stop Scanning");
+        updateModeSettings();
+
         hostListView.getItems().clear();
         statusLabel.setText("Scanning for local hosts...");
 
@@ -101,8 +140,6 @@ public class TetrisLobbyController {
 
         discovery.startListening(info -> {
             javafx.application.Platform.runLater(() -> {
-                if (myIps.contains(info.ipAddress) || info.ipAddress.equals("127.0.0.1")) return;
-
                 boolean exists = false;
                 for (NetworkDiscovery.HostInfo item : hostListView.getItems()) {
                     if (item.ipAddress.equals(info.ipAddress)) exists = true;
@@ -119,6 +156,14 @@ public class TetrisLobbyController {
 
         playerName = playerNameField.getText();
         discovery.stopListening();
+        scanGamesBtn.setText("Scan Games");
+        updateModeSettings();
+        discovery.stopBroadcasting();
+
+        if (net != null) {
+            net.close();
+            net = null;
+        }
 
         statusLabel.setText("Connecting to " + selected.hostName + "...");
         net = new TetrisNetworkManager();
@@ -127,7 +172,7 @@ public class TetrisLobbyController {
                 net.joinGame(selected.ipAddress, selected.tcpPort);
                 javafx.application.Platform.runLater(() -> enterRoom(false));
             } catch (Exception e) {
-                javafx.application.Platform.runLater(() -> statusLabel.setText("Connection failed."));
+                javafx.application.Platform.runLater(() -> statusLabel.setText("Connection failed: " + e.getMessage()));
             }
         }).start();
     }

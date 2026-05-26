@@ -50,11 +50,11 @@ public class TetrisBoardController {
 
         if (isNetworked) {
             if (isHost) {
-                if (p1NameLabel != null) p1NameLabel.setText(this.localName);
-                if (p2NameLabel != null) p2NameLabel.setText(this.remoteName);
+                if (p1NameLabel != null) p1NameLabel.setText(this.localName + " (W/A/S/D)");
+                if (p2NameLabel != null) p2NameLabel.setText(this.remoteName + " (Arrows)");
             } else {
-                if (p1NameLabel != null) p1NameLabel.setText(this.remoteName);
-                if (p2NameLabel != null) p2NameLabel.setText(this.localName);
+                if (p1NameLabel != null) p1NameLabel.setText(this.remoteName + " (W/A/S/D)");
+                if (p2NameLabel != null) p2NameLabel.setText(this.localName + " (Arrows)");
             }
 
             net.onDisconnect = (msg) -> {
@@ -84,8 +84,8 @@ public class TetrisBoardController {
                 };
             }
         } else {
-            if (p1NameLabel != null) p1NameLabel.setText(this.localName);
-            if (p2NameLabel != null) p2NameLabel.setText(this.remoteName);
+            if (p1NameLabel != null) p1NameLabel.setText(this.localName + " (W/A/S/D)");
+            if (p2NameLabel != null) p2NameLabel.setText(this.remoteName + " (Arrows)");
         }
     }
 
@@ -152,10 +152,10 @@ public class TetrisBoardController {
             } else {
                 seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action = null;
                 switch (event.getCode()) {
-                    case W, UP -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE;
-                    case A, LEFT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT;
-                    case D, RIGHT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT;
-                    case S, DOWN -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP;
+                    case UP -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE;
+                    case LEFT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT;
+                    case RIGHT -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT;
+                    case DOWN -> action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP;
                     default -> {}
                 }
                 if (action != null) net.send(new seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage(action));

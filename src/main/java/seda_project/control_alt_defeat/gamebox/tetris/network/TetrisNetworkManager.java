@@ -6,6 +6,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 
 public class TetrisNetworkManager {
+    private ServerSocket serverSocket;
     private Socket socket;
     private ObjectOutputStream out;
     private ObjectInputStream in;
@@ -14,8 +15,12 @@ public class TetrisNetworkManager {
     public java.util.function.Consumer<Object> onMessageReceived;
     public java.util.function.Consumer<String> onDisconnect;
 
-    public void hostGame(int port) throws Exception {
-        ServerSocket serverSocket = new ServerSocket(port);
+    public int startHosting() throws Exception {
+        serverSocket = new ServerSocket(0);
+        return serverSocket.getLocalPort();
+    }
+
+    public void waitForConnection() throws Exception {
         socket = serverSocket.accept();
         isHost = true;
         setupStreams();
@@ -61,6 +66,11 @@ public class TetrisNetworkManager {
     }
     
     public void close() {
+        try {
+            if (serverSocket != null && !serverSocket.isClosed()) {
+                serverSocket.close();
+            }
+        } catch (Exception e) {}
         try {
             if (socket != null) socket.close();
         } catch (Exception e) {}
