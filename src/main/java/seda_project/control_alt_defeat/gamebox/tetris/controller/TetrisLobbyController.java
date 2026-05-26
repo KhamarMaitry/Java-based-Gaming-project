@@ -5,6 +5,8 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.GridPane;
 import seda_project.control_alt_defeat.gamebox.tetris.network.*;
 
 public class TetrisLobbyController {
@@ -239,11 +241,81 @@ public class TetrisLobbyController {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
+    @FXML
+    public void onHowToPlay() {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("How to Play");
+        DialogPane dialogPane = dialog.getDialogPane();
+        try {
+            dialogPane.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
+        } catch (Exception e) {}
+        dialogPane.setStyle("-fx-background-color: #1a1a3a; -fx-padding: 20px;");
+        
+        Label titleLabel = new Label("TETRIS MASTERS RULES");
+        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: linear-gradient(to right, #4facfe, #00f2fe); -fx-padding: 0 0 15 0;");
+
+        VBox contentBox = new VBox(15);
+        contentBox.setStyle("-fx-background-color: transparent;");
+
+        // Rules Section
+        VBox rulesBox = new VBox(8);
+        Label rulesHeader = new Label("Game Rules");
+        rulesHeader.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #00f2fe;");
+        Label rule1 = new Label("• Objective: Arrange falling blocks to form complete horizontal lines. Completed lines are cleared and earn score.");
+        Label rule2 = new Label("• Game Over: The game ends when block pile-ups reach the top of the grid and no new block can spawn.");
+        Label rule3 = new Label("• Swap Mechanic: Colliding your block with a Power-Up (White/Magenta square) triggers an instant board swap!");
+        rule1.setWrapText(true);
+        rule2.setWrapText(true);
+        rule3.setWrapText(true);
+        rulesBox.getChildren().addAll(rulesHeader, rule1, rule2, rule3);
+
+        // Keybindings Section
+        GridPane keysGrid = new GridPane();
+        keysGrid.setHgap(25);
+        keysGrid.setVgap(10);
+        keysGrid.setStyle("-fx-padding: 10 0 0 0;");
+
+        Label p1Header = new Label("Player 1 / Host");
+        p1Header.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #ff0844;");
+        keysGrid.add(p1Header, 0, 0, 2, 1);
+
+        keysGrid.add(new Label("W:"), 0, 1);
+        keysGrid.add(new Label("Rotate Piece"), 1, 1);
+        keysGrid.add(new Label("A / D:"), 0, 2);
+        keysGrid.add(new Label("Move Left / Right"), 1, 2);
+        keysGrid.add(new Label("S:"), 0, 3);
+        keysGrid.add(new Label("Hard Drop"), 1, 3);
+
+        Label p2Header = new Label("Player 2 / Client");
+        p2Header.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #84fab0;");
+        keysGrid.add(p2Header, 2, 0, 2, 1);
+
+        keysGrid.add(new Label("UP Arrow:"), 2, 1);
+        keysGrid.add(new Label("Rotate Piece"), 3, 1);
+        keysGrid.add(new Label("LEFT / RIGHT Arrow:"), 2, 2);
+        keysGrid.add(new Label("Move Left / Right"), 3, 2);
+        keysGrid.add(new Label("DOWN Arrow:"), 2, 3);
+        keysGrid.add(new Label("Hard Drop"), 3, 3);
+
+        contentBox.getChildren().addAll(titleLabel, rulesBox, keysGrid);
+        dialogPane.setContent(contentBox);
+        dialogPane.getButtonTypes().add(ButtonType.CLOSE);
+        
+        // Style the close button
+        javafx.scene.Node closeBtn = dialogPane.lookupButton(ButtonType.CLOSE);
+        if (closeBtn != null) {
+            closeBtn.setStyle("-fx-background-color: linear-gradient(to right, #4facfe, #00f2fe); -fx-text-fill: white; -fx-font-weight: bold;");
+        }
+
+        dialog.showAndWait();
+    }
+
     private void startGameScene(boolean networked, boolean host) {
         if (discovery != null) {
             discovery.stopBroadcasting();
             discovery.stopListening();
         }
+        seda_project.control_alt_defeat.gamebox.tetris.model.Piece.PieceShape.CUSTOM_SHAPES.clear();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisBoard.fxml"));
             Parent root = loader.load();
