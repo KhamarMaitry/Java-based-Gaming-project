@@ -7,7 +7,9 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
-import seda_project.control_alt_defeat.gamebox.tetris.model.*;
+import seda_project.control_alt_defeat.gamebox.tetris.model.Board;
+import seda_project.control_alt_defeat.gamebox.tetris.model.Piece;
+import seda_project.control_alt_defeat.gamebox.tetris.model.TetrisGame;
 
 public class TetrisBoardController {
     @FXML private Canvas p1Canvas;
@@ -173,6 +175,7 @@ public class TetrisBoardController {
                 statusLabel.setText("Draw!");
             }
             timer.stop();
+            Piece.PieceShape.CUSTOM_SHAPES.clear();
         } else if (p1Game.gameOver) {
             p2Game.setOpponentGameOver(true);
             statusLabel.setText(getP1Name() + " Game Over - " + getP2Name() + " continues");
@@ -265,6 +268,7 @@ public class TetrisBoardController {
     @FXML
     public void onRestartClick() {
         if (isNetworked && !isHost) return;
+        Piece.PieceShape.CUSTOM_SHAPES.clear();
         p1Game = new TetrisGame();
         p2Game = new TetrisGame();
         statusLabel.setText("Tetris Masters");
@@ -277,6 +281,7 @@ public class TetrisBoardController {
     public void onMainMenuClick() {
         if (timer != null) timer.stop();
         if (net != null) net.close();
+        Piece.PieceShape.CUSTOM_SHAPES.clear();
         try {
             javafx.fxml.FXMLLoader loader = new javafx.fxml.FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             javafx.scene.Parent root = loader.load();
@@ -287,6 +292,15 @@ public class TetrisBoardController {
     }
     @FXML
     public void onDesignBlockClick() {
+        if (isNetworked && !isHost) {
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+            alert.setTitle("Custom Block Designer");
+            alert.setHeaderText(null);
+            alert.setContentText("Only host can create custom block.");
+            alert.showAndWait();
+            p1Canvas.requestFocus();
+            return;
+        }
         javafx.scene.control.Dialog<Piece.PieceShape> dialog = new javafx.scene.control.Dialog<>();
         dialog.setTitle("Custom Block Designer");
         javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
