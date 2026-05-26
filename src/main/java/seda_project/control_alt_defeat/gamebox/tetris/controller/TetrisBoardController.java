@@ -303,6 +303,55 @@ public class TetrisBoardController {
         dialog.getDialogPane().setContent(vbox);
         dialog.getDialogPane().getButtonTypes().addAll(javafx.scene.control.ButtonType.OK, javafx.scene.control.ButtonType.CANCEL);
 
+        javafx.scene.Node okButton = dialog.getDialogPane().lookupButton(javafx.scene.control.ButtonType.OK);
+        okButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            java.util.List<Piece.Point> pts = new java.util.ArrayList<>();
+            for(int y=0; y<4; y++){
+                for(int x=0; x<4; x++){
+                    if(buttons[y][x].isSelected()){
+                        pts.add(new Piece.Point(x-1, y-1));
+                    }
+                }
+            }
+            if (pts.isEmpty()) {
+                event.consume();
+                return;
+            }
+
+            // Validate connectedness
+            java.util.Set<Piece.Point> allPts = new java.util.HashSet<>(pts);
+            java.util.Set<Piece.Point> visited = new java.util.HashSet<>();
+            java.util.Queue<Piece.Point> queue = new java.util.LinkedList<>();
+
+            queue.add(pts.get(0));
+            visited.add(pts.get(0));
+
+            while (!queue.isEmpty()) {
+                Piece.Point p = queue.poll();
+                Piece.Point[] neighbors = {
+                    new Piece.Point(p.x() - 1, p.y()),
+                    new Piece.Point(p.x() + 1, p.y()),
+                    new Piece.Point(p.x(), p.y() - 1),
+                    new Piece.Point(p.x(), p.y() + 1)
+                };
+                for (Piece.Point n : neighbors) {
+                    if (allPts.contains(n) && !visited.contains(n)) {
+                        visited.add(n);
+                        queue.add(n);
+                    }
+                }
+            }
+
+            if (visited.size() != allPts.size()) {
+                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                alert.setTitle("Invalid Shape");
+                alert.setHeaderText(null);
+                alert.setContentText("Blocks must be connected!");
+                alert.showAndWait();
+                event.consume(); // Prevent dialog from closing
+            }
+        });
+
         dialog.setResultConverter(btn -> {
             if (btn == javafx.scene.control.ButtonType.OK) {
                 java.util.List<Piece.Point> pts = new java.util.ArrayList<>();
@@ -313,7 +362,6 @@ public class TetrisBoardController {
                         }
                     }
                 }
-                if(pts.isEmpty()) return null;
                 return new Piece.PieceShape(pts.toArray(new Piece.Point[0]), colorPicker.getValue(), true);
             }
             return null;
