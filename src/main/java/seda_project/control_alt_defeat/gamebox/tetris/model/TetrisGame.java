@@ -43,9 +43,9 @@ public class TetrisGame {
         }
         
         // Spawn powerups
-        if (!opponentGameOver && activePowerUps.size() < 3 && random.nextDouble() < 0.15) {
+        if (activePowerUps.size() < 3 && random.nextDouble() < 0.15) {
             int px = random.nextInt(Board.WIDTH);
-            int py = random.nextInt(Board.HEIGHT / 2) + 5;
+            int py = random.nextInt(board.height / 2) + 5;
             if (board.getGrid()[py][px] == null) {
                 // Check if a powerup already exists at px, py
                 boolean exists = false;
@@ -93,23 +93,23 @@ public class TetrisGame {
             }
             case SPEED_UP_OPPONENT -> {
                 if (opponentGame != null) {
-                    opponentGame.speedUpOpponentUntil = now + 8000;
+                    opponentGame.speedUpOpponentUntil = now + 10000;
                 }
             }
             case SLOW_DOWN_PLAYER -> {
-                this.slowDownSelfUntil = now + 8000;
+                this.slowDownSelfUntil = now + 10000;
             }
             case DELAY_OPPONENT_ROTATION -> {
                 if (opponentGame != null) {
-                    opponentGame.delaySelfRotationUntil = now + 8000;
+                    opponentGame.delaySelfRotationUntil = now + 10000;
                 }
             }
             case DELAY_PLAYER_ROTATION -> {
-                this.delaySelfRotationUntil = now + 8000;
+                this.delaySelfRotationUntil = now + 10000;
             }
             case SLOW_DOWN_OPPONENT -> {
                 if (opponentGame != null) {
-                    opponentGame.slowDownSelfUntil = now + 8000;
+                    opponentGame.slowDownSelfUntil = now + 10000;
                 }
             }
         }
@@ -127,9 +127,15 @@ public class TetrisGame {
             if (lines > 0) {
                 linesClearedTotal += lines;
                 score += lines * 100;
-                if (opponentGame != null && !opponentGame.gameOver) {
+                // Only resize boards while both players are still playing
+                if (!opponentGameOver) {
                     for (int i = 0; i < lines; i++) {
-                        opponentGame.board.addGarbageLine();
+                        board.growBoard();
+                    }
+                    if (opponentGame != null && !opponentGame.gameOver) {
+                        for (int i = 0; i < lines; i++) {
+                            opponentGame.board.shrinkBoard();
+                        }
                     }
                 }
             }

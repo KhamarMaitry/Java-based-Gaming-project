@@ -298,14 +298,15 @@ public class TetrisBoardController {
     }
 
     private void drawGame(TetrisGame game, GraphicsContext gc, boolean inverted) {
+        gc.getCanvas().setHeight(game.board.height * TILE_SIZE);
         gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, Board.WIDTH * TILE_SIZE, Board.HEIGHT * TILE_SIZE);
+        gc.fillRect(0, 0, Board.WIDTH * TILE_SIZE, game.board.height * TILE_SIZE);
 
         Color[][] grid = game.board.getGrid();
-        for (int y = 0; y < Board.HEIGHT; y++) {
+        for (int y = 0; y < game.board.height; y++) {
             for (int x = 0; x < Board.WIDTH; x++) {
                 if (grid[y][x] != null) {
-                    drawTile(gc, x, y, grid[y][x], inverted);
+                    drawTile(gc, x, y, grid[y][x], inverted, game.board.height);
                 }
             }
         }
@@ -314,8 +315,8 @@ public class TetrisBoardController {
             for (Piece.Point p : game.currentPiece.blocks) {
                 int px = game.currentPiece.x + p.x();
                 int py = game.currentPiece.y + p.y();
-                if (py >= 0 && py < Board.HEIGHT) {
-                    drawTile(gc, px, py, game.currentPiece.shapeData.color, inverted);
+                if (py >= 0 && py < game.board.height) {
+                    drawTile(gc, px, py, game.currentPiece.shapeData.color, inverted, game.board.height);
                 }
             }
         }
@@ -332,8 +333,8 @@ public class TetrisBoardController {
                     case DELAY_PLAYER_ROTATION -> { baseColor = Color.YELLOW; innerColor = Color.PURPLE; }
                     case SLOW_DOWN_OPPONENT -> { baseColor = Color.BLUE; innerColor = Color.CYAN; }
                 }
-                drawTile(gc, pu.getX(), pu.getY(), baseColor, inverted);
-                int drawY = inverted ? (Board.HEIGHT - 1 - pu.getY()) : pu.getY();
+                drawTile(gc, pu.getX(), pu.getY(), baseColor, inverted, game.board.height);
+                int drawY = inverted ? (game.board.height - 1 - pu.getY()) : pu.getY();
                 gc.setFill(innerColor);
                 gc.fillRect(pu.getX() * TILE_SIZE + 4, drawY * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8);
             }
@@ -341,12 +342,12 @@ public class TetrisBoardController {
 
         if (game.gameOver) {
             gc.setFill(Color.color(1, 0, 0, 0.5));
-            gc.fillRect(0, 0, Board.WIDTH * TILE_SIZE, Board.HEIGHT * TILE_SIZE);
+            gc.fillRect(0, 0, Board.WIDTH * TILE_SIZE, game.board.height * TILE_SIZE);
         }
     }
 
-    private void drawTile(GraphicsContext gc, int x, int y, Color color, boolean inverted) {
-        int drawY = inverted ? (Board.HEIGHT - 1 - y) : y;
+    private void drawTile(GraphicsContext gc, int x, int y, Color color, boolean inverted, int boardHeight) {
+        int drawY = inverted ? (boardHeight - 1 - y) : y;
         gc.setFill(color);
         gc.fillRect(x * TILE_SIZE, drawY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
         gc.setStroke(Color.WHITE);
@@ -516,8 +517,8 @@ public class TetrisBoardController {
 
     private void broadcastState() {
         seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage msg = new seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.SyncMessage();
-        msg.p1Grid = serializeGrid(p1Game.board.getGrid());
-        msg.p2Grid = serializeGrid(p2Game.board.getGrid());
+        msg.p1Grid = serializeGrid(p1Game.board);
+        msg.p2Grid = serializeGrid(p2Game.board);
         msg.p1Score = p1Game.score;
         msg.p2Score = p2Game.score;
         msg.p1GameOver = p1Game.gameOver;
@@ -568,10 +569,11 @@ public class TetrisBoardController {
         return arr;
     }
 
-    private String[][] serializeGrid(Color[][] grid) {
-        String[][] sGrid = new String[grid.length][grid[0].length];
-        for (int y=0; y<grid.length; y++) {
-            for (int x=0; x<grid[y].length; x++) {
+    private String[][] serializeGrid(Board board) {
+        Color[][] grid = board.getGrid();
+        String[][] sGrid = new String[board.height][Board.WIDTH];
+        for (int y=0; y<board.height; y++) {
+            for (int x=0; x<Board.WIDTH; x++) {
                 if (grid[y][x] != null) sGrid[y][x] = grid[y][x].toString();
             }
         }
@@ -617,10 +619,16 @@ public class TetrisBoardController {
     }
 
     private void parseGrid(String[][] gridStrings, Board board) {
-        Color[][] grid = board.getGrid();
-        for (int y = 0; y < gridStrings.length; y++) {
-            for (int x = 0; x < gridStrings[y].length; x++) {
-                grid[y][x] = gridStrings[y][x] != null ? Color.valueOf(gridStrings[y][x]) : null;
+        if (gridStrings != null) {
+            board.height = gridStrings.length;
+            Color[][] grid = board.getGrid();
+            for (int y = 0; y < Board.MAX_HEIGHT; y++) {
+                for (int x = 0; x < Board.WIDTH; x++) grid[y][x] = null;
+            }
+            for (int y = 0; y < gridStrings.length; y++) {
+                for (int x = 0; x < gridStrings[y].length; x++) {
+                    grid[y][x] = gridStrings[y][x] != null ? Color.valueOf(gridStrings[y][x]) : null;
+                }
             }
         }
     }
