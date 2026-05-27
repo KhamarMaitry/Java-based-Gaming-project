@@ -52,4 +52,23 @@ public class Board {
         }
         return linesCleared;
     }
+
+    public void addGarbageLine() {
+        // Shift all rows up by 1 (row 0 is the top, row HEIGHT-1 is the bottom)
+        for (int y = 0; y < HEIGHT - 1; y++) {
+            System.arraycopy(grid[y + 1], 0, grid[y], 0, WIDTH);
+        }
+        
+        // Create the new bottom row with exactly one hole
+        java.util.Random rand = new java.util.Random();
+        int holeCol = rand.nextInt(WIDTH);
+        for (int x = 0; x < WIDTH; x++) {
+            if (x == holeCol) {
+                grid[HEIGHT - 1][x] = null;
+            } else {
+                grid[HEIGHT - 1][x] = Color.GRAY; // Classic gray garbage block
+            }
+        }
+    }
 }
+

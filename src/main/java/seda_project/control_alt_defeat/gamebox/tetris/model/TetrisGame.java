@@ -1,6 +1,8 @@
 package seda_project.control_alt_defeat.gamebox.tetris.model;
 
 import java.util.Random;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TetrisGame {
     public Board board;
@@ -10,7 +12,15 @@ public class TetrisGame {
     public boolean swapTriggered = false;
     public boolean opponentGameOver = false;
     public int linesClearedTotal = 0;
-    public Piece.Point swapPowerUp = null;
+    public List<PowerUp> activePowerUps = new ArrayList<>();
+    
+    // Status effects expiration timestamp
+    public long speedUpOpponentUntil = 0;
+    public long slowDownSelfUntil = 0;
+    public long delaySelfRotationUntil = 0;
+    
+    public Runnable onStateChanged;
+    private TetrisGame opponentGame;
     private Random random = new Random();
 
     public TetrisGame() {
@@ -18,8 +28,12 @@ public class TetrisGame {
         spawnPiece();
     }
 
+    public void setOpponent(TetrisGame opponent) {
+        this.opponentGame = opponent;
+    }
+
     public void spawnPiece() {
-        java.util.List<Piece.PieceShape> pool = new java.util.ArrayList<>(Piece.PieceShape.STANDARD_SHAPES);
+        List<Piece.PieceShape> pool = new ArrayList<>(Piece.PieceShape.STANDARD_SHAPES);
         pool.addAll(Piece.PieceShape.CUSTOM_SHAPES);
         currentPiece = new Piece(pool.get(random.nextInt(pool.size())));
         currentPiece.x = Board.WIDTH / 2;
@@ -28,11 +42,23 @@ public class TetrisGame {
             gameOver = true;
         }
         
-        if (!opponentGameOver && swapPowerUp == null && random.nextDouble() < 0.1) {
+        // Spawn powerups
+        if (!opponentGameOver && activePowerUps.size() < 3 && random.nextDouble() < 0.15) {
             int px = random.nextInt(Board.WIDTH);
             int py = random.nextInt(Board.HEIGHT / 2) + 5;
             if (board.getGrid()[py][px] == null) {
-                swapPowerUp = new Piece.Point(px, py);
+                // Check if a powerup already exists at px, py
+                boolean exists = false;
+                for (PowerUp p : activePowerUps) {
+                    if (p.getX() == px && p.getY() == py) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    PowerUp.Type type = PowerUp.Type.values()[random.nextInt(PowerUp.Type.values().length)];
+                    activePowerUps.add(new PowerUp(type, px, py));
+                }
             }
         }
     }
@@ -40,17 +66,50 @@ public class TetrisGame {
     public void setOpponentGameOver(boolean over) {
         this.opponentGameOver = over;
         if (over) {
-            this.swapPowerUp = null;
+            this.activePowerUps.clear();
         }
     }
 
     public void checkPowerUp() {
-        if (swapPowerUp != null && currentPiece != null) {
-            for (Piece.Point p : currentPiece.blocks) {
-                if (currentPiece.x + p.x() == swapPowerUp.x() && currentPiece.y + p.y() == swapPowerUp.y()) {
-                    swapTriggered = true;
-                    swapPowerUp = null;
-                    return;
+        if (currentPiece != null) {
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < activePowerUps.size(); i++) {
+                PowerUp powerUp = activePowerUps.get(i);
+                for (Piece.Point p : currentPiece.blocks) {
+                    if (currentPiece.x + p.x() == powerUp.getX() && currentPiece.y + p.y() == powerUp.getY()) {
+                        applyPowerUpEffect(powerUp.getType(), now);
+                        activePowerUps.remove(i);
+                        return; // Handle one collision at a time
+                    }
+                }
+            }
+        }
+    }
+
+    private void applyPowerUpEffect(PowerUp.Type type, long now) {
+        switch (type) {
+            case SWAP -> {
+                swapTriggered = true;
+            }
+            case SPEED_UP_OPPONENT -> {
+                if (opponentGame != null) {
+                    opponentGame.speedUpOpponentUntil = now + 8000;
+                }
+            }
+            case SLOW_DOWN_PLAYER -> {
+                this.slowDownSelfUntil = now + 8000;
+            }
+            case DELAY_OPPONENT_ROTATION -> {
+                if (opponentGame != null) {
+                    opponentGame.delaySelfRotationUntil = now + 8000;
+                }
+            }
+            case DELAY_PLAYER_ROTATION -> {
+                this.delaySelfRotationUntil = now + 8000;
+            }
+            case SLOW_DOWN_OPPONENT -> {
+                if (opponentGame != null) {
+                    opponentGame.slowDownSelfUntil = now + 8000;
                 }
             }
         }
@@ -65,8 +124,15 @@ public class TetrisGame {
             board.place(currentPiece);
             checkPowerUp();
             int lines = board.clearLines();
-            linesClearedTotal += lines;
-            score += lines * 100;
+            if (lines > 0) {
+                linesClearedTotal += lines;
+                score += lines * 100;
+                if (opponentGame != null && !opponentGame.gameOver) {
+                    for (int i = 0; i < lines; i++) {
+                        opponentGame.board.addGarbageLine();
+                    }
+                }
+            }
             spawnPiece();
             checkPowerUp();
         }
@@ -95,6 +161,22 @@ public class TetrisGame {
                 checkPowerUp();
             }
         }
+    }
+
+    public void rotateWithDelay(long delayMs) {
+        new Thread(() -> {
+            try {
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {}
+            javafx.application.Platform.runLater(() -> {
+                if (!gameOver) {
+                    rotate();
+                    if (onStateChanged != null) {
+                        onStateChanged.run();
+                    }
+                }
+            });
+        }).start();
     }
     
     public void drop() {

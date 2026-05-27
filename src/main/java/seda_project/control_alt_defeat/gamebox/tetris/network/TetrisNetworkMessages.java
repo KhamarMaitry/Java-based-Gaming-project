@@ -30,8 +30,12 @@ public class TetrisNetworkMessages {
         public int p2Px, p2Py;
         public int[] p2Blocks;
         public String p2Color;
-        public int p1PowerUpX = -1, p1PowerUpY = -1;
-        public int p2PowerUpX = -1, p2PowerUpY = -1;
+        public int[] p1PowerUpXs;
+        public int[] p1PowerUpYs;
+        public int[] p1PowerUpTypes;
+        public int[] p2PowerUpXs;
+        public int[] p2PowerUpYs;
+        public int[] p2PowerUpTypes;
         public String statusText;
     }
 }
