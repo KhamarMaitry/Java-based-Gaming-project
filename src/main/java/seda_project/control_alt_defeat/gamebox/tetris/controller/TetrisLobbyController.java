@@ -23,6 +23,10 @@ public class TetrisLobbyController {
     @FXML private RadioButton localModeRadio;
 
     @FXML private ToggleGroup modeGroup;
+    @FXML private ToggleGroup speedGroup;
+    @FXML private RadioButton speedSlowRadio;
+    @FXML private RadioButton speedNormalRadio;
+    @FXML private RadioButton speedFastRadio;
     @FXML private Button playLocalBtn;
     @FXML private Button hostLanBtn;
     @FXML private Button scanGamesBtn;
@@ -61,8 +65,15 @@ public class TetrisLobbyController {
         if (hostListView != null) hostListView.setDisable(isLocal);
     }
 
+    private double getSelectedSpeedMultiplier() {
+        if (speedSlowRadio != null && speedSlowRadio.isSelected()) return 0.5;
+        if (speedFastRadio != null && speedFastRadio.isSelected()) return 1.5;
+        return 1.0;
+    }
+
     @FXML
     public void onLocalPlay() {
+        TetrisBoardController.GAME_SPEED_MULTIPLIER = getSelectedSpeedMultiplier();
         startGameScene(false, false);
     }
 
@@ -199,6 +210,11 @@ public class TetrisLobbyController {
                 if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.SET_NAME) {
                     remoteName = sysMsg.payload;
                 } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.START_GAME) {
+                    try {
+                        TetrisBoardController.GAME_SPEED_MULTIPLIER = Double.parseDouble(sysMsg.payload);
+                    } catch (Exception e) {
+                        TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
+                    }
                     startGameScene(true, false);
                 }
             }
@@ -222,7 +238,9 @@ public class TetrisLobbyController {
     @FXML
     public void onStartMatch() {
         if (isHost) {
-            net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.START_GAME, ""));
+            double speed = getSelectedSpeedMultiplier();
+            TetrisBoardController.GAME_SPEED_MULTIPLIER = speed;
+            net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.START_GAME, String.valueOf(speed)));
             startGameScene(true, true);
         }
     }

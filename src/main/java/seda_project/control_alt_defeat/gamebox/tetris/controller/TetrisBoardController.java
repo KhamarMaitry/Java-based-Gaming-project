@@ -7,11 +7,11 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.paint.Color;
-import seda_project.control_alt_defeat.gamebox.tetris.model.Board;
-import seda_project.control_alt_defeat.gamebox.tetris.model.Piece;
-import seda_project.control_alt_defeat.gamebox.tetris.model.TetrisGame;
+import seda_project.control_alt_defeat.gamebox.tetris.model.*;
 
 public class TetrisBoardController {
+    public static double GAME_SPEED_MULTIPLIER = 1.0;
+
     @FXML private Canvas p1Canvas;
     @FXML private Canvas p2Canvas;
     @FXML private Label p1NameLabel;
@@ -23,7 +23,8 @@ public class TetrisBoardController {
     private TetrisGame p1Game;
     private TetrisGame p2Game;
     private AnimationTimer timer;
-    private long lastUpdate = 0;
+    private long lastUpdateP1 = 0;
+    private long lastUpdateP2 = 0;
 
     private final int TILE_SIZE = 15;
 
@@ -94,16 +95,65 @@ public class TetrisBoardController {
     public void initialize() {
         p1Game = new TetrisGame();
         p2Game = new TetrisGame();
+        p1Game.setOpponent(p2Game);
+        p2Game.setOpponent(p1Game);
+
+        p1Game.onStateChanged = () -> {
+            checkSwaps();
+            checkGameOver();
+            if (isNetworked && isHost) broadcastState();
+            draw();
+        };
+
+        p2Game.onStateChanged = () -> {
+            checkSwaps();
+            checkGameOver();
+            if (isNetworked && isHost) broadcastState();
+            draw();
+        };
 
         timer = new AnimationTimer() {
             @Override
             public void handle(long now) {
                 if (isNetworked && !isHost) return;
-                long delay = Math.max(100_000_000L, 500_000_000L - (Math.max(p1Game.linesClearedTotal, p2Game.linesClearedTotal) * 15_000_000L));
-                if (now - lastUpdate >= delay) { // dynamic tick
+
+                long curTime = System.currentTimeMillis();
+
+                // Compute Player 1 updates based on independent speed multiplier & status effects
+                long p1ProgressDelay = Math.max(100_000_000L, 500_000_000L - (p1Game.linesClearedTotal * 15_000_000L));
+                long p1Delay = (long) (p1ProgressDelay / GAME_SPEED_MULTIPLIER);
+                if (p1Game.slowDownSelfUntil > curTime) {
+                    p1Delay *= 2;
+                }
+                if (p1Game.speedUpOpponentUntil > curTime) {
+                    p1Delay /= 2;
+                }
+                long p1DelayNs = p1Delay;
+
+                // Compute Player 2 updates based on independent speed multiplier & status effects
+                long p2ProgressDelay = Math.max(100_000_000L, 500_000_000L - (p2Game.linesClearedTotal * 15_000_000L));
+                long p2Delay = (long) (p2ProgressDelay / GAME_SPEED_MULTIPLIER);
+                if (p2Game.slowDownSelfUntil > curTime) {
+                    p2Delay *= 2;
+                }
+                if (p2Game.speedUpOpponentUntil > curTime) {
+                    p2Delay /= 2;
+                }
+                long p2DelayNs = p2Delay;
+
+                boolean updated = false;
+                if (now - lastUpdateP1 >= p1DelayNs) {
                     p1Game.update();
+                    lastUpdateP1 = now;
+                    updated = true;
+                }
+                if (now - lastUpdateP2 >= p2DelayNs) {
                     p2Game.update();
-                    lastUpdate = now;
+                    lastUpdateP2 = now;
+                    updated = true;
+                }
+
+                if (updated) {
                     checkSwaps();
                     checkGameOver();
                     if (isNetworked && isHost) broadcastState();
@@ -124,12 +174,24 @@ public class TetrisBoardController {
     private void handleKeyPress(KeyEvent event) {
         if (!isNetworked) {
             switch (event.getCode()) {
-                case W -> p1Game.rotate();
+                case W -> {
+                    if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                        p1Game.rotateWithDelay(500);
+                    } else {
+                        p1Game.rotate();
+                    }
+                }
                 case A -> p1Game.moveLeft();
                 case D -> p1Game.moveRight();
                 case S -> p1Game.drop();
 
-                case UP -> p2Game.rotate();
+                case UP -> {
+                    if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                        p2Game.rotateWithDelay(500);
+                    } else {
+                        p2Game.rotate();
+                    }
+                }
                 case LEFT -> p2Game.moveLeft();
                 case RIGHT -> p2Game.moveRight();
                 case DOWN -> p2Game.drop();
@@ -141,7 +203,13 @@ public class TetrisBoardController {
         } else {
             if (isHost) {
                 switch (event.getCode()) {
-                    case W -> p1Game.rotate();
+                    case W -> {
+                        if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                            p1Game.rotateWithDelay(500);
+                        } else {
+                            p1Game.rotate();
+                        }
+                    }
                     case A -> p1Game.moveLeft();
                     case D -> p1Game.moveRight();
                     case S -> p1Game.drop();
@@ -199,6 +267,14 @@ public class TetrisBoardController {
             p1Game = p2Game;
             p2Game = temp;
 
+            // Link the swapped game objects with their new opponents
+            p1Game.setOpponent(p2Game);
+            p2Game.setOpponent(p1Game);
+
+            // Re-bind listeners for proper context
+            p1Game.onStateChanged = () -> { checkSwaps(); checkGameOver(); if (isNetworked && isHost) broadcastState(); draw(); };
+            p2Game.onStateChanged = () -> { checkSwaps(); checkGameOver(); if (isNetworked && isHost) broadcastState(); draw(); };
+
             // Keep scores and lines cleared with the respective players
             int tempScore = p1Game.score;
             p1Game.score = p2Game.score;
@@ -244,11 +320,23 @@ public class TetrisBoardController {
             }
         }
 
-        if (game.swapPowerUp != null) {
-            drawTile(gc, game.swapPowerUp.x(), game.swapPowerUp.y(), Color.MAGENTA, inverted);
-            int drawY = inverted ? (Board.HEIGHT - 1 - game.swapPowerUp.y()) : game.swapPowerUp.y();
-            gc.setFill(Color.WHITE);
-            gc.fillRect(game.swapPowerUp.x() * TILE_SIZE + 3, drawY * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+        if (game.activePowerUps != null) {
+            for (PowerUp pu : game.activePowerUps) {
+                Color baseColor = Color.MAGENTA;
+                Color innerColor = Color.WHITE;
+                switch (pu.getType()) {
+                    case SWAP -> { baseColor = Color.MAGENTA; innerColor = Color.WHITE; }
+                    case SPEED_UP_OPPONENT -> { baseColor = Color.RED; innerColor = Color.ORANGE; }
+                    case SLOW_DOWN_PLAYER -> { baseColor = Color.GREEN; innerColor = Color.CYAN; }
+                    case DELAY_OPPONENT_ROTATION -> { baseColor = Color.PURPLE; innerColor = Color.YELLOW; }
+                    case DELAY_PLAYER_ROTATION -> { baseColor = Color.YELLOW; innerColor = Color.PURPLE; }
+                    case SLOW_DOWN_OPPONENT -> { baseColor = Color.BLUE; innerColor = Color.CYAN; }
+                }
+                drawTile(gc, pu.getX(), pu.getY(), baseColor, inverted);
+                int drawY = inverted ? (Board.HEIGHT - 1 - pu.getY()) : pu.getY();
+                gc.setFill(innerColor);
+                gc.fillRect(pu.getX() * TILE_SIZE + 4, drawY * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+            }
         }
 
         if (game.gameOver) {
@@ -271,8 +359,27 @@ public class TetrisBoardController {
         Piece.PieceShape.CUSTOM_SHAPES.clear();
         p1Game = new TetrisGame();
         p2Game = new TetrisGame();
+        p1Game.setOpponent(p2Game);
+        p2Game.setOpponent(p1Game);
+
+        p1Game.onStateChanged = () -> {
+            checkSwaps();
+            checkGameOver();
+            if (isNetworked && isHost) broadcastState();
+            draw();
+        };
+
+        p2Game.onStateChanged = () -> {
+            checkSwaps();
+            checkGameOver();
+            if (isNetworked && isHost) broadcastState();
+            draw();
+        };
+
         statusLabel.setText("Tetris Masters");
         p1Canvas.requestFocus();
+        lastUpdateP1 = 0;
+        lastUpdateP2 = 0;
         timer.start();
         draw();
     }
@@ -290,6 +397,7 @@ public class TetrisBoardController {
             e.printStackTrace();
         }
     }
+
     @FXML
     public void onDesignBlockClick() {
         if (isNetworked && !isHost) {
@@ -389,7 +497,13 @@ public class TetrisBoardController {
 
     private void applyActionToP2(seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action) {
         switch (action) {
-            case ROTATE -> p2Game.rotate();
+            case ROTATE -> {
+                if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                    p2Game.rotateWithDelay(500);
+                } else {
+                    p2Game.rotate();
+                }
+            }
             case LEFT -> p2Game.moveLeft();
             case RIGHT -> p2Game.moveRight();
             case DROP -> p2Game.drop();
@@ -420,16 +534,38 @@ public class TetrisBoardController {
             msg.p2Blocks = serializeBlocks(p2Game.currentPiece.blocks);
             msg.p2Color = p2Game.currentPiece.shapeData.color.toString();
         }
-        if (p1Game.swapPowerUp != null) {
-            msg.p1PowerUpX = p1Game.swapPowerUp.x();
-            msg.p1PowerUpY = p1Game.swapPowerUp.y();
-        }
-        if (p2Game.swapPowerUp != null) {
-            msg.p2PowerUpX = p2Game.swapPowerUp.x();
-            msg.p2PowerUpY = p2Game.swapPowerUp.y();
-        }
+
+        msg.p1PowerUpXs = serializePowerUpXs(p1Game.activePowerUps);
+        msg.p1PowerUpYs = serializePowerUpYs(p1Game.activePowerUps);
+        msg.p1PowerUpTypes = serializePowerUpTypes(p1Game.activePowerUps);
+
+        msg.p2PowerUpXs = serializePowerUpXs(p2Game.activePowerUps);
+        msg.p2PowerUpYs = serializePowerUpYs(p2Game.activePowerUps);
+        msg.p2PowerUpTypes = serializePowerUpTypes(p2Game.activePowerUps);
+
         msg.statusText = statusLabel.getText();
         net.send(msg);
+    }
+
+    private int[] serializePowerUpXs(java.util.List<PowerUp> list) {
+        if (list == null) return new int[0];
+        int[] arr = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) arr[i] = list.get(i).getX();
+        return arr;
+    }
+
+    private int[] serializePowerUpYs(java.util.List<PowerUp> list) {
+        if (list == null) return new int[0];
+        int[] arr = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) arr[i] = list.get(i).getY();
+        return arr;
+    }
+
+    private int[] serializePowerUpTypes(java.util.List<PowerUp> list) {
+        if (list == null) return new int[0];
+        int[] arr = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) arr[i] = list.get(i).getType().ordinal();
+        return arr;
     }
 
     private String[][] serializeGrid(Color[][] grid) {
@@ -462,18 +598,22 @@ public class TetrisBoardController {
         else p1Game.currentPiece = null;
         if (msg.p2Blocks != null) p2Game.currentPiece = createDummyPiece(msg.p2Px, msg.p2Py, msg.p2Blocks, msg.p2Color);
         else p2Game.currentPiece = null;
-        if (msg.p1PowerUpX >= 0) {
-            p1Game.swapPowerUp = new Piece.Point(msg.p1PowerUpX, msg.p1PowerUpY);
-        } else {
-            p1Game.swapPowerUp = null;
-        }
-        if (msg.p2PowerUpX >= 0) {
-            p2Game.swapPowerUp = new Piece.Point(msg.p2PowerUpX, msg.p2PowerUpY);
-        } else {
-            p2Game.swapPowerUp = null;
-        }
+
+        p1Game.activePowerUps = parsePowerUps(msg.p1PowerUpXs, msg.p1PowerUpYs, msg.p1PowerUpTypes);
+        p2Game.activePowerUps = parsePowerUps(msg.p2PowerUpXs, msg.p2PowerUpYs, msg.p2PowerUpTypes);
+
         statusLabel.setText(msg.statusText);
         draw();
+    }
+
+    private java.util.List<PowerUp> parsePowerUps(int[] xs, int[] ys, int[] types) {
+        java.util.List<PowerUp> list = new java.util.ArrayList<>();
+        if (xs == null || ys == null || types == null) return list;
+        for (int i = 0; i < xs.length; i++) {
+            PowerUp.Type type = PowerUp.Type.values()[types[i]];
+            list.add(new PowerUp(type, xs[i], ys[i]));
+        }
+        return list;
     }
 
     private void parseGrid(String[][] gridStrings, Board board) {
