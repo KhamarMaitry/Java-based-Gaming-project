@@ -15,6 +15,10 @@ public class TetrisGame {
     public int linesClearedTotal = 0;
     public List<PowerUp> activePowerUps = new ArrayList<>();
 
+    public int piecesSpawnedCount = 0;
+    public Piece currentPiece2 = null;
+    public boolean dualBlockMode = false;
+
     /** When non-null, the next spawnPiece() call will use this piece instead of a random one. */
     public Piece forcedNextPiece = null;
 
@@ -37,6 +41,11 @@ public class TetrisGame {
     };
 
     public TetrisGame() {
+        this(false);
+    }
+
+    public TetrisGame(boolean dualBlockMode) {
+        this.dualBlockMode = dualBlockMode;
         board = new Board();
         spawnPiece();
     }
@@ -46,21 +55,30 @@ public class TetrisGame {
     }
 
     public void spawnPiece() {
-        // Use the piece sent through a portal if one is queued
+        // Only spawn if both pieces are null in dual mode
+        if (currentPiece != null || (dualBlockMode && currentPiece2 != null)) return;
+        
+        // Spawn Piece 1
         if (forcedNextPiece != null) {
             currentPiece = forcedNextPiece;
             forcedNextPiece = null;
-            currentPiece.x = Board.WIDTH / 2;
+            currentPiece.x = dualBlockMode ? Board.WIDTH / 3 : Board.WIDTH / 2;
             currentPiece.y = 0;
+            piecesSpawnedCount++;
         } else {
-            List<Piece.PieceShape> pool = new ArrayList<>(Piece.PieceShape.STANDARD_SHAPES);
-            pool.addAll(Piece.PieceShape.CUSTOM_SHAPES);
-            currentPiece = new Piece(pool.get(random.nextInt(pool.size())));
-            currentPiece.x = Board.WIDTH / 2;
+            currentPiece = generateRandomPiece();
+            currentPiece.x = dualBlockMode ? Board.WIDTH / 3 : Board.WIDTH / 2;
             currentPiece.y = 0;
         }
 
-        if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y)) {
+        if (dualBlockMode) {
+            currentPiece2 = generateRandomPiece();
+            currentPiece2.x = Board.WIDTH * 2 / 3;
+            currentPiece2.y = 0;
+        }
+
+        if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y) || 
+            (dualBlockMode && !board.isValid(currentPiece2, currentPiece2.x, currentPiece2.y))) {
             gameOver = true;
         }
 
@@ -105,14 +123,38 @@ public class TetrisGame {
         }
     }
 
+    private Piece generateRandomPiece() {
+        piecesSpawnedCount++;
+        // 25% chance for special block after 10 pieces spawned
+        if (piecesSpawnedCount > 10 && random.nextDouble() < 0.25) {
+            Piece p;
+            if (random.nextBoolean()) {
+                p = new Piece(Piece.PieceShape.BOMB_SHAPE);
+                p.specialType = Piece.SpecialType.BOMB;
+            } else {
+                p = new Piece(Piece.PieceShape.LINE_CLEARER_SHAPE);
+                p.specialType = Piece.SpecialType.LINE_CLEARER;
+            }
+            return p;
+        }
+        List<Piece.PieceShape> pool = new ArrayList<>(Piece.PieceShape.STANDARD_SHAPES);
+        pool.addAll(Piece.PieceShape.CUSTOM_SHAPES);
+        return new Piece(pool.get(random.nextInt(pool.size())));
+    }
+
     public void checkPowerUp() {
-        if (currentPiece != null) {
+        checkPowerUpForPiece(currentPiece);
+        if (dualBlockMode) checkPowerUpForPiece(currentPiece2);
+    }
+
+    private void checkPowerUpForPiece(Piece piece) {
+        if (piece != null) {
             long now = System.currentTimeMillis();
             for (int i = 0; i < activePowerUps.size(); i++) {
                 PowerUp powerUp = activePowerUps.get(i);
-                for (Piece.Point p : currentPiece.blocks) {
-                    if (currentPiece.x + p.x() == powerUp.getX() &&
-                            currentPiece.y + p.y() == powerUp.getY()) {
+                for (Piece.Point p : piece.blocks) {
+                    if (piece.x + p.x() == powerUp.getX() &&
+                            piece.y + p.y() == powerUp.getY()) {
                         applyPowerUpEffect(powerUp.getType(), now);
                         activePowerUps.remove(i);
                         // If the portal consumed this piece, immediately spawn a replacement
@@ -192,19 +234,98 @@ public class TetrisGame {
         }
     }
 
+    private boolean collideWith(Piece p1, int dx, int dy, Piece p2) {
+        if (p1 == null || p2 == null) return false;
+        for (Piece.Point b1 : p1.blocks) {
+            int x1 = p1.x + b1.x() + dx;
+            int y1 = p1.y + b1.y() + dy;
+            for (Piece.Point b2 : p2.blocks) {
+                int x2 = p2.x + b2.x();
+                int y2 = p2.y + b2.y();
+                if (x1 == x2 && y1 == y2) return true;
+            }
+        }
+        return false;
+    }
+
+    private void explodePiece(Piece p) {
+        if (p.specialType == Piece.SpecialType.BOMB) {
+            int[][] directions = {
+                {1, 0}, {-1, 0}, {0, 1}, {0, -1}, 
+                {1, 1}, {-1, -1}, {1, -1}, {-1, 1}
+            };
+            if (p.y >= 0 && p.y < board.height && p.x >= 0 && p.x < Board.WIDTH) {
+                board.getGrid()[p.y][p.x] = null;
+            }
+            for (int[] dir : directions) {
+                for (int d = 1; d <= 3; d++) {
+                    int nx = p.x + dir[0] * d;
+                    int ny = p.y + dir[1] * d;
+                    if (ny >= 0 && ny < board.height && nx >= 0 && nx < Board.WIDTH) {
+                        board.getGrid()[ny][nx] = null;
+                    }
+                }
+            }
+        } else if (p.specialType == Piece.SpecialType.LINE_CLEARER) {
+            for (int y = p.y; y < board.height; y++) {
+                if (p.x >= 0 && p.x < Board.WIDTH) {
+                    board.getGrid()[y][p.x] = null;
+                }
+            }
+        }
+    }
+
     public void update() {
         if (gameOver) return;
-        if (board.isValid(currentPiece, currentPiece.x, currentPiece.y + 1)) {
-            currentPiece.y++;
-            checkPowerUp();
-        } else {
-            board.place(currentPiece);
-            checkPowerUp();
+        
+        boolean p1Landed = false;
+        boolean p2Landed = false;
+
+        if (currentPiece != null) {
+            if (board.isValid(currentPiece, currentPiece.x, currentPiece.y + 1)) {
+                currentPiece.y++;
+                checkPowerUpForPiece(currentPiece);
+            } else {
+                p1Landed = true;
+            }
+        }
+
+        if (dualBlockMode && currentPiece2 != null) {
+            if (board.isValid(currentPiece2, currentPiece2.x, currentPiece2.y + 1)) {
+                currentPiece2.y++;
+                checkPowerUpForPiece(currentPiece2);
+            } else {
+                p2Landed = true;
+            }
+        }
+
+        boolean anyLanded = p1Landed || p2Landed;
+
+        if (p1Landed) {
+            if (currentPiece.specialType != Piece.SpecialType.NORMAL) {
+                explodePiece(currentPiece);
+            } else {
+                board.place(currentPiece);
+            }
+            checkPowerUpForPiece(currentPiece);
+            currentPiece = null;
+        }
+
+        if (p2Landed) {
+            if (currentPiece2.specialType != Piece.SpecialType.NORMAL) {
+                explodePiece(currentPiece2);
+            } else {
+                board.place(currentPiece2);
+            }
+            checkPowerUpForPiece(currentPiece2);
+            currentPiece2 = null;
+        }
+
+        if (anyLanded) {
             int lines = board.clearLines();
             if (lines > 0) {
                 linesClearedTotal += lines;
                 score += lines * 100;
-                // Only resize boards while both players are still playing
                 if (!opponentGameOver) {
                     for (int i = 0; i < lines; i++) {
                         board.growBoard();
@@ -216,32 +337,35 @@ public class TetrisGame {
                     }
                 }
             }
+        }
+        
+        if (currentPiece == null && (!dualBlockMode || currentPiece2 == null)) {
             spawnPiece();
             checkPowerUp();
         }
     }
 
     public void moveLeft() {
-        if (!gameOver && board.isValid(currentPiece, currentPiece.x - 1, currentPiece.y)) {
+        if (!gameOver && currentPiece != null && board.isValid(currentPiece, currentPiece.x - 1, currentPiece.y) && !collideWith(currentPiece, -1, 0, currentPiece2)) {
             currentPiece.x--;
-            checkPowerUp();
+            checkPowerUpForPiece(currentPiece);
         }
     }
 
     public void moveRight() {
-        if (!gameOver && board.isValid(currentPiece, currentPiece.x + 1, currentPiece.y)) {
+        if (!gameOver && currentPiece != null && board.isValid(currentPiece, currentPiece.x + 1, currentPiece.y) && !collideWith(currentPiece, 1, 0, currentPiece2)) {
             currentPiece.x++;
-            checkPowerUp();
+            checkPowerUpForPiece(currentPiece);
         }
     }
 
     public void rotate() {
-        if (!gameOver) {
+        if (!gameOver && currentPiece != null) {
             currentPiece.rotate();
-            if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y)) {
+            if (!board.isValid(currentPiece, currentPiece.x, currentPiece.y) || collideWith(currentPiece, 0, 0, currentPiece2)) {
                 currentPiece.rotateBack();
             } else {
-                checkPowerUp();
+                checkPowerUpForPiece(currentPiece);
             }
         }
     }
@@ -263,10 +387,56 @@ public class TetrisGame {
     }
 
     public void drop() {
-        if (gameOver) return;
+        if (gameOver || currentPiece == null) return;
         while (board.isValid(currentPiece, currentPiece.x, currentPiece.y + 1)) {
             currentPiece.y++;
-            checkPowerUp();
+            checkPowerUpForPiece(currentPiece);
+        }
+        update();
+    }
+
+    public void moveLeft2() {
+        if (!gameOver && currentPiece2 != null && board.isValid(currentPiece2, currentPiece2.x - 1, currentPiece2.y) && !collideWith(currentPiece2, -1, 0, currentPiece)) {
+            currentPiece2.x--;
+            checkPowerUpForPiece(currentPiece2);
+        }
+    }
+
+    public void moveRight2() {
+        if (!gameOver && currentPiece2 != null && board.isValid(currentPiece2, currentPiece2.x + 1, currentPiece2.y) && !collideWith(currentPiece2, 1, 0, currentPiece)) {
+            currentPiece2.x++;
+            checkPowerUpForPiece(currentPiece2);
+        }
+    }
+
+    public void rotate2() {
+        if (!gameOver && currentPiece2 != null) {
+            currentPiece2.rotate();
+            if (!board.isValid(currentPiece2, currentPiece2.x, currentPiece2.y) || collideWith(currentPiece2, 0, 0, currentPiece)) {
+                currentPiece2.rotateBack();
+            } else {
+                checkPowerUpForPiece(currentPiece2);
+            }
+        }
+    }
+
+    public void rotateWithDelay2(long delayMs) {
+        new Thread(() -> {
+            try { Thread.sleep(delayMs); } catch (InterruptedException e) {}
+            javafx.application.Platform.runLater(() -> {
+                if (!gameOver) {
+                    rotate2();
+                    if (onStateChanged != null) onStateChanged.run();
+                }
+            });
+        }).start();
+    }
+
+    public void drop2() {
+        if (gameOver || currentPiece2 == null) return;
+        while (board.isValid(currentPiece2, currentPiece2.x, currentPiece2.y + 1)) {
+            currentPiece2.y++;
+            checkPowerUpForPiece(currentPiece2);
         }
         update();
     }

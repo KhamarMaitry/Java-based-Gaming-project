@@ -4,14 +4,12 @@ import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
-import javafx.stage.Stage;
 import seda_project.control_alt_defeat.gamebox.logic.GameController;
 import seda_project.control_alt_defeat.gamebox.model.Card;
 import seda_project.control_alt_defeat.gamebox.model.GameState;
@@ -23,13 +21,20 @@ import java.io.IOException;
 
 public class GameBoardController implements GameController.GameView {
 
-    @FXML private Label player1ScoreLabel;
-    @FXML private Label player2ScoreLabel;
-    @FXML private Label turnLabel;
-    @FXML private Label statusLabel;
-    @FXML private TilePane cardsPane;
-    @FXML private Button restartBtn;
-    @FXML private Button menuBtn;
+    @FXML
+    private Label player1ScoreLabel;
+    @FXML
+    private Label player2ScoreLabel;
+    @FXML
+    private Label turnLabel;
+    @FXML
+    private Label statusLabel;
+    @FXML
+    private TilePane cardsPane;
+    @FXML
+    private Button restartBtn;
+    @FXML
+    private Button menuBtn;
 
     private GameController gameController;
     private NetworkManager networkManager;
@@ -70,8 +75,9 @@ public class GameBoardController implements GameController.GameView {
 
     @Override
     public void updateState(GameState state) {
-        if (state == null) return;
-        
+        if (state == null)
+            return;
+
         statusLabel.setText("");
 
         player1ScoreLabel.setText("Player 1: " + state.getPlayer1Score());
@@ -118,21 +124,22 @@ public class GameBoardController implements GameController.GameView {
     public void onConnectionLost() {
         statusLabel.setText("Connection Lost! Game Paused.");
         cardsPane.setDisable(true);
-        
+
         Platform.runLater(() -> {
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.INFORMATION);
             alert.setTitle("Connection Lost");
             alert.setHeaderText("The other player has disconnected.");
             alert.setContentText("The game has been frozen. You will now return to the main menu.");
             alert.showAndWait();
-            
+
             onMenuClick();
         });
     }
 
     private void renderBoard(GameState state) {
         cardsPane.getChildren().clear();
-        
+
         int numCards = state.getCards().size();
         int cols = (int) Math.ceil(Math.sqrt(numCards));
         cardsPane.setPrefColumns(cols);
@@ -180,7 +187,7 @@ public class GameBoardController implements GameController.GameView {
             if (card.getState() == Card.State.FACE_DOWN) {
                 bg.getStyleClass().add("card-background");
                 text.setText("");
-                
+
                 if (!state.isGameOver() && !state.isConnectionLost()) {
                     cardView.setOnMouseEntered(e -> bg.getStyleClass().add("card-background-hover"));
                     cardView.setOnMouseExited(e -> bg.getStyleClass().remove("card-background-hover"));

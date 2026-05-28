@@ -46,11 +46,16 @@ public class TetrisBoardController {
      * remapped.
      */
     private boolean isHorizontal = false;
-
-
+    private boolean isDualBlockMode = false;
 
     public void setHorizontal(boolean horizontal) {
         this.isHorizontal = horizontal;
+    }
+
+    public void setDualBlockMode(boolean dualBlockMode) {
+        this.isDualBlockMode = dualBlockMode;
+        p1Game.dualBlockMode = dualBlockMode;
+        p2Game.dualBlockMode = dualBlockMode;
     }
 
     private String getP1Name() {
@@ -247,8 +252,20 @@ public class TetrisBoardController {
                     case A -> p1Game.moveLeft();
                     case D -> p1Game.moveRight();
                     case S -> p1Game.drop();
-                    default -> {
+
+                    case UP -> {
+                        if (p1Game.dualBlockMode) {
+                            if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                                p1Game.rotateWithDelay2(500);
+                            } else {
+                                p1Game.rotate2();
+                            }
+                        }
                     }
+                    case LEFT -> { if (p1Game.dualBlockMode) p1Game.moveLeft2(); }
+                    case RIGHT -> { if (p1Game.dualBlockMode) p1Game.moveRight2(); }
+                    case DOWN -> { if (p1Game.dualBlockMode) p1Game.drop2(); }
+                    default -> {}
                 }
                 checkSwaps();
                 checkGameOver();
@@ -258,16 +275,15 @@ public class TetrisBoardController {
             } else {
                 seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action = null;
                 switch (event.getCode()) {
-                    case UP ->
-                        action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE;
-                    case LEFT ->
-                        action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT;
-                    case RIGHT ->
-                        action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT;
-                    case DOWN ->
-                        action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP;
-                    default -> {
-                    }
+                    case W -> { if (p2Game.dualBlockMode) action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE; }
+                    case A -> { if (p2Game.dualBlockMode) action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT; }
+                    case D -> { if (p2Game.dualBlockMode) action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT; }
+                    case S -> { if (p2Game.dualBlockMode) action = seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP; }
+                    case UP -> action = p2Game.dualBlockMode ? seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE2 : seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.ROTATE;
+                    case LEFT -> action = p2Game.dualBlockMode ? seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT2 : seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.LEFT;
+                    case RIGHT -> action = p2Game.dualBlockMode ? seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT2 : seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.RIGHT;
+                    case DOWN -> action = p2Game.dualBlockMode ? seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP2 : seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action.DROP;
+                    default -> {}
                 }
                 if (action != null)
                     net.send(
@@ -436,6 +452,22 @@ public class TetrisBoardController {
                 int py = game.currentPiece.y + p.y();
                 if (py >= 0 && py < game.board.height) {
                     drawTileVertical(gc, px, py, game.currentPiece.shapeData.color, inverted, game.board.height);
+                    if (game.currentPiece.specialType != Piece.SpecialType.NORMAL) {
+                        drawSpecialTextVertical(gc, px, py, game.currentPiece.specialType, inverted, game.board.height);
+                    }
+                }
+            }
+        }
+
+        if (game.dualBlockMode && game.currentPiece2 != null && !game.gameOver) {
+            for (Piece.Point p : game.currentPiece2.blocks) {
+                int px = game.currentPiece2.x + p.x();
+                int py = game.currentPiece2.y + p.y();
+                if (py >= 0 && py < game.board.height) {
+                    drawTileVertical(gc, px, py, game.currentPiece2.shapeData.color, inverted, game.board.height);
+                    if (game.currentPiece2.specialType != Piece.SpecialType.NORMAL) {
+                        drawSpecialTextVertical(gc, px, py, game.currentPiece2.specialType, inverted, game.board.height);
+                    }
                 }
             }
         }
@@ -475,8 +507,23 @@ public class TetrisBoardController {
                 int modelX = game.currentPiece.x + p.x();
                 int modelY = game.currentPiece.y + p.y();
                 if (modelY >= 0 && modelY < game.board.height && modelX >= 0 && modelX < Board.WIDTH) {
-                    drawTileHorizontal(gc, modelX, modelY, game.currentPiece.shapeData.color, inverted,
-                            game.board.height);
+                    drawTileHorizontal(gc, modelX, modelY, game.currentPiece.shapeData.color, inverted, game.board.height);
+                    if (game.currentPiece.specialType != Piece.SpecialType.NORMAL) {
+                        drawSpecialTextHorizontal(gc, modelX, modelY, game.currentPiece.specialType, inverted, game.board.height);
+                    }
+                }
+            }
+        }
+
+        if (game.dualBlockMode && game.currentPiece2 != null && !game.gameOver) {
+            for (Piece.Point p : game.currentPiece2.blocks) {
+                int modelX = game.currentPiece2.x + p.x();
+                int modelY = game.currentPiece2.y + p.y();
+                if (modelY >= 0 && modelY < game.board.height && modelX >= 0 && modelX < Board.WIDTH) {
+                    drawTileHorizontal(gc, modelX, modelY, game.currentPiece2.shapeData.color, inverted, game.board.height);
+                    if (game.currentPiece2.specialType != Piece.SpecialType.NORMAL) {
+                        drawSpecialTextHorizontal(gc, modelX, modelY, game.currentPiece2.specialType, inverted, game.board.height);
+                    }
                 }
             }
         }
@@ -561,6 +608,28 @@ public class TetrisBoardController {
         gc.strokeRect(x * TILE_SIZE, drawY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
     }
 
+    private void drawSpecialTextVertical(GraphicsContext gc, int x, int y, Piece.SpecialType specialType, boolean inverted, int boardHeight) {
+        int drawY = inverted ? (boardHeight - 1 - y) : y;
+        gc.setFill(Color.WHITE);
+        String text = specialType == Piece.SpecialType.BOMB ? "B" : "↓";
+        gc.fillText(text, x * TILE_SIZE + 6, drawY * TILE_SIZE + 16);
+    }
+
+    private void drawSpecialTextHorizontal(GraphicsContext gc, int modelX, int modelY, Piece.SpecialType specialType, boolean inverted, int boardHeight) {
+        int screenCol;
+        int screenRow;
+        if (inverted) {
+            screenCol = boardHeight - 1 - modelY;
+            screenRow = Board.WIDTH - 1 - modelX;
+        } else {
+            screenCol = modelY;
+            screenRow = modelX;
+        }
+        gc.setFill(Color.WHITE);
+        String text = specialType == Piece.SpecialType.BOMB ? "B" : "→";
+        gc.fillText(text, screenCol * TILE_SIZE + 6, screenRow * TILE_SIZE + 16);
+    }
+
     // ─── Buttons ─────────────────────────────────────────────────────────────────
 
     @FXML
@@ -570,8 +639,8 @@ public class TetrisBoardController {
         p1GameOverReported = false;
         p2GameOverReported = false;
         Piece.PieceShape.CUSTOM_SHAPES.clear();
-        p1Game = new TetrisGame();
-        p2Game = new TetrisGame();
+        p1Game = new TetrisGame(this.isDualBlockMode);
+        p2Game = new TetrisGame(this.isDualBlockMode);
         p1Game.setOpponent(p2Game);
         p2Game.setOpponent(p1Game);
 
@@ -722,6 +791,19 @@ public class TetrisBoardController {
             case LEFT -> p2Game.moveLeft();
             case RIGHT -> p2Game.moveRight();
             case DROP -> p2Game.drop();
+
+            case ROTATE2 -> {
+                if (p2Game.dualBlockMode) {
+                    if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
+                        p2Game.rotateWithDelay2(500);
+                    } else {
+                        p2Game.rotate2();
+                    }
+                }
+            }
+            case LEFT2 -> { if (p2Game.dualBlockMode) p2Game.moveLeft2(); }
+            case RIGHT2 -> { if (p2Game.dualBlockMode) p2Game.moveRight2(); }
+            case DROP2 -> { if (p2Game.dualBlockMode) p2Game.drop2(); }
         }
         checkSwaps();
         checkGameOver();
@@ -743,12 +825,28 @@ public class TetrisBoardController {
             msg.p1Py = p1Game.currentPiece.y;
             msg.p1Blocks = serializeBlocks(p1Game.currentPiece.blocks);
             msg.p1Color = p1Game.currentPiece.shapeData.color.toString();
+            msg.p1SpecialType = p1Game.currentPiece.specialType.name();
+        }
+        if (p1Game.currentPiece2 != null) {
+            msg.p1Px2 = p1Game.currentPiece2.x;
+            msg.p1Py2 = p1Game.currentPiece2.y;
+            msg.p1Blocks2 = serializeBlocks(p1Game.currentPiece2.blocks);
+            msg.p1Color2 = p1Game.currentPiece2.shapeData.color.toString();
+            msg.p1SpecialType2 = p1Game.currentPiece2.specialType.name();
         }
         if (p2Game.currentPiece != null) {
             msg.p2Px = p2Game.currentPiece.x;
             msg.p2Py = p2Game.currentPiece.y;
             msg.p2Blocks = serializeBlocks(p2Game.currentPiece.blocks);
             msg.p2Color = p2Game.currentPiece.shapeData.color.toString();
+            msg.p2SpecialType = p2Game.currentPiece.specialType.name();
+        }
+        if (p2Game.currentPiece2 != null) {
+            msg.p2Px2 = p2Game.currentPiece2.x;
+            msg.p2Py2 = p2Game.currentPiece2.y;
+            msg.p2Blocks2 = serializeBlocks(p2Game.currentPiece2.blocks);
+            msg.p2Color2 = p2Game.currentPiece2.shapeData.color.toString();
+            msg.p2SpecialType2 = p2Game.currentPiece2.specialType.name();
         }
         msg.p1PowerUpXs = serializePowerUpXs(p1Game.activePowerUps);
         msg.p1PowerUpYs = serializePowerUpYs(p1Game.activePowerUps);
@@ -816,14 +914,30 @@ public class TetrisBoardController {
         p2Game.score = msg.p2Score;
         p1Game.gameOver = msg.p1GameOver;
         p2Game.gameOver = msg.p2GameOver;
-        if (msg.p1Blocks != null)
+        if (msg.p1Blocks != null) {
             p1Game.currentPiece = createDummyPiece(msg.p1Px, msg.p1Py, msg.p1Blocks, msg.p1Color);
-        else
+            p1Game.currentPiece.specialType = Piece.SpecialType.valueOf(msg.p1SpecialType);
+        } else {
             p1Game.currentPiece = null;
-        if (msg.p2Blocks != null)
+        }
+        if (msg.p1Blocks2 != null) {
+            p1Game.currentPiece2 = createDummyPiece(msg.p1Px2, msg.p1Py2, msg.p1Blocks2, msg.p1Color2);
+            p1Game.currentPiece2.specialType = Piece.SpecialType.valueOf(msg.p1SpecialType2);
+        } else {
+            p1Game.currentPiece2 = null;
+        }
+        if (msg.p2Blocks != null) {
             p2Game.currentPiece = createDummyPiece(msg.p2Px, msg.p2Py, msg.p2Blocks, msg.p2Color);
-        else
+            p2Game.currentPiece.specialType = Piece.SpecialType.valueOf(msg.p2SpecialType);
+        } else {
             p2Game.currentPiece = null;
+        }
+        if (msg.p2Blocks2 != null) {
+            p2Game.currentPiece2 = createDummyPiece(msg.p2Px2, msg.p2Py2, msg.p2Blocks2, msg.p2Color2);
+            p2Game.currentPiece2.specialType = Piece.SpecialType.valueOf(msg.p2SpecialType2);
+        } else {
+            p2Game.currentPiece2 = null;
+        }
         p1Game.activePowerUps = parsePowerUps(msg.p1PowerUpXs, msg.p1PowerUpYs, msg.p1PowerUpTypes);
         p2Game.activePowerUps = parsePowerUps(msg.p2PowerUpXs, msg.p2PowerUpYs, msg.p2PowerUpTypes);
         if (msg.statusText != null && !msg.statusText.isBlank()) {
