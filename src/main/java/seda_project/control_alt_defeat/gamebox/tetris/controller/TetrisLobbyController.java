@@ -5,34 +5,55 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.GridPane;
 import seda_project.control_alt_defeat.gamebox.tetris.network.*;
 
 public class TetrisLobbyController {
-    @FXML private TextField playerNameField;
-    @FXML private TextField player2NameField;
-    @FXML private ListView<NetworkDiscovery.HostInfo> hostListView;
-    @FXML private Label statusLabel;
+    @FXML
+    private TextField playerNameField;
+    @FXML
+    private TextField player2NameField;
+    @FXML
+    private ListView<NetworkDiscovery.HostInfo> hostListView;
+    @FXML
+    private Label statusLabel;
 
-    @FXML private VBox discoveryBox;
-    @FXML private VBox roomBox;
-    @FXML private Label roomStatusLabel;
-    @FXML private Button startMatchBtn;
+    @FXML
+    private VBox discoveryBox;
+    @FXML
+    private VBox roomBox;
+    @FXML
+    private Label roomStatusLabel;
+    @FXML
+    private Button startMatchBtn;
 
-    @FXML private RadioButton localModeRadio;
+    @FXML
+    private RadioButton localModeRadio;
+    @FXML
+    private CheckBox dualBlockCheckBox;
 
-    @FXML private ToggleGroup modeGroup;
-    @FXML private ToggleGroup speedGroup;
-    @FXML private ToggleGroup orientationGroup;
-    @FXML private RadioButton speedSlowRadio;
-    @FXML private RadioButton speedNormalRadio;
-    @FXML private RadioButton speedFastRadio;
-    @FXML private RadioButton horizontalModeRadio;
-    @FXML private Button playLocalBtn;
-    @FXML private Button hostLanBtn;
-    @FXML private Button scanGamesBtn;
-    @FXML private Button joinSelectedBtn;
+    @FXML
+    private ToggleGroup modeGroup;
+    @FXML
+    private ToggleGroup speedGroup;
+    @FXML
+    private ToggleGroup orientationGroup;
+    @FXML
+    private RadioButton speedSlowRadio;
+    @FXML
+    private RadioButton speedNormalRadio;
+    @FXML
+    private RadioButton speedFastRadio;
+    @FXML
+    private RadioButton horizontalModeRadio;
+    @FXML
+    private Button playLocalBtn;
+    @FXML
+    private Button hostLanBtn;
+    @FXML
+    private Button scanGamesBtn;
+    @FXML
+    private Button joinSelectedBtn;
 
     private NetworkDiscovery discovery;
     private TetrisNetworkManager net;
@@ -51,11 +72,14 @@ public class TetrisLobbyController {
     }
 
     private void updateModeSettings() {
-        if (localModeRadio == null) return;
+        if (localModeRadio == null)
+            return;
         boolean isLocal = localModeRadio.isSelected();
 
-        if (player2NameField != null) player2NameField.setDisable(!isLocal);
-        if (playLocalBtn != null) playLocalBtn.setDisable(!isLocal);
+        if (player2NameField != null)
+            player2NameField.setDisable(!isLocal);
+        if (playLocalBtn != null)
+            playLocalBtn.setDisable(!isLocal);
 
         if (hostLanBtn != null) {
             hostLanBtn.setDisable(isLocal || (scanGamesBtn != null && "Stop Scanning".equals(scanGamesBtn.getText())));
@@ -63,13 +87,22 @@ public class TetrisLobbyController {
         if (scanGamesBtn != null) {
             scanGamesBtn.setDisable(isLocal || (hostLanBtn != null && "Stop Hosting".equals(hostLanBtn.getText())));
         }
-        if (joinSelectedBtn != null) joinSelectedBtn.setDisable(isLocal);
-        if (hostListView != null) hostListView.setDisable(isLocal);
+        if (joinSelectedBtn != null)
+            joinSelectedBtn.setDisable(isLocal);
+        if (hostListView != null)
+            hostListView.setDisable(isLocal);
+        if (dualBlockCheckBox != null) {
+            dualBlockCheckBox.setDisable(isLocal);
+            if (isLocal)
+                dualBlockCheckBox.setSelected(false);
+        }
     }
 
     private double getSelectedSpeedMultiplier() {
-        if (speedSlowRadio != null && speedSlowRadio.isSelected()) return 0.5;
-        if (speedFastRadio != null && speedFastRadio.isSelected()) return 1.5;
+        if (speedSlowRadio != null && speedSlowRadio.isSelected())
+            return 0.5;
+        if (speedFastRadio != null && speedFastRadio.isSelected())
+            return 1.5;
         return 1.0;
     }
 
@@ -80,13 +113,14 @@ public class TetrisLobbyController {
     @FXML
     public void onLocalPlay() {
         TetrisBoardController.GAME_SPEED_MULTIPLIER = getSelectedSpeedMultiplier();
-        startGameScene(false, false, isHorizontalSelected());
+        startGameScene(false, false, isHorizontalSelected(), false);
     }
 
     @FXML
     public void onHostGame() {
         if ("Stop Hosting".equals(hostLanBtn.getText())) {
-            if (discovery != null) discovery.stopBroadcasting();
+            if (discovery != null)
+                discovery.stopBroadcasting();
             if (net != null) {
                 net.close();
                 net = null;
@@ -104,7 +138,8 @@ public class TetrisLobbyController {
         String hostIp = "127.0.0.1";
         try {
             hostIp = java.net.InetAddress.getLocalHost().getHostAddress();
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
         try {
             net = new TetrisNetworkManager();
             int actualPort = net.startHosting();
@@ -116,7 +151,8 @@ public class TetrisLobbyController {
                         discovery.stopBroadcasting();
                         enterRoom(true);
                     });
-                } catch (Exception e) {}
+                } catch (Exception e) {
+                }
             }).start();
             discovery.startBroadcasting(playerName, actualPort);
         } catch (Exception e) {
@@ -128,7 +164,8 @@ public class TetrisLobbyController {
     @FXML
     public void onScanGames() {
         if ("Stop Scanning".equals(scanGamesBtn.getText())) {
-            if (discovery != null) discovery.stopListening();
+            if (discovery != null)
+                discovery.stopListening();
             scanGamesBtn.setText("Scan Games");
             updateModeSettings();
             statusLabel.setText("Scanning stopped.");
@@ -144,10 +181,12 @@ public class TetrisLobbyController {
 
         java.util.Set<String> myIps = new java.util.HashSet<>();
         try {
-            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
+            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface
+                    .getNetworkInterfaces();
             while (interfaces.hasMoreElements()) {
                 java.net.NetworkInterface iface = interfaces.nextElement();
-                if (iface.isLoopback() || !iface.isUp()) continue;
+                if (iface.isLoopback() || !iface.isUp())
+                    continue;
                 java.util.Enumeration<java.net.InetAddress> addresses = iface.getInetAddresses();
                 while (addresses.hasMoreElements()) {
                     java.net.InetAddress addr = addresses.nextElement();
@@ -155,15 +194,18 @@ public class TetrisLobbyController {
                 }
             }
             myIps.add(java.net.InetAddress.getLocalHost().getHostAddress());
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
 
         discovery.startListening(info -> {
             javafx.application.Platform.runLater(() -> {
                 boolean exists = false;
                 for (NetworkDiscovery.HostInfo item : hostListView.getItems()) {
-                    if (item.ipAddress.equals(info.ipAddress)) exists = true;
+                    if (item.ipAddress.equals(info.ipAddress))
+                        exists = true;
                 }
-                if (!exists) hostListView.getItems().add(info);
+                if (!exists)
+                    hostListView.getItems().add(info);
             });
         });
     }
@@ -171,7 +213,8 @@ public class TetrisLobbyController {
     @FXML
     public void onJoinSelected() {
         NetworkDiscovery.HostInfo selected = hostListView.getSelectionModel().getSelectedItem();
-        if (selected == null) return;
+        if (selected == null)
+            return;
 
         playerName = playerNameField.getText();
         discovery.stopListening();
@@ -205,11 +248,14 @@ public class TetrisLobbyController {
         statusLabel.setText("Connected!");
 
         startMatchBtn.setDisable(!isHost);
-        if (isHost) roomStatusLabel.setText("You are the Host. Start when ready!");
-        else roomStatusLabel.setText("Waiting for Host to start...");
+        if (isHost)
+            roomStatusLabel.setText("You are the Host. Start when ready!");
+        else
+            roomStatusLabel.setText("Waiting for Host to start...");
 
         // Send our name immediately
-        net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.SET_NAME, playerName));
+        net.send(
+                new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.SET_NAME, playerName));
 
         net.onMessageReceived = msg -> {
             if (msg instanceof TetrisNetworkMessages.SystemMessage sysMsg) {
@@ -221,7 +267,14 @@ public class TetrisLobbyController {
                     } catch (Exception e) {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
                     }
-                    startGameScene(true, false, isHorizontalSelected());
+                    startGameScene(true, false, isHorizontalSelected(), false);
+                } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.START_GAME_DUAL) {
+                    try {
+                        TetrisBoardController.GAME_SPEED_MULTIPLIER = Double.parseDouble(sysMsg.payload);
+                    } catch (Exception e) {
+                        TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
+                    }
+                    startGameScene(true, false, isHorizontalSelected(), true);
                 }
             }
         };
@@ -229,8 +282,10 @@ public class TetrisLobbyController {
         net.onDisconnect = msg -> {
             javafx.application.Platform.runLater(() -> {
                 statusLabel.setText("Opponent disconnected.");
-                roomBox.setVisible(false); roomBox.setManaged(false);
-                discoveryBox.setVisible(true); discoveryBox.setManaged(true);
+                roomBox.setVisible(false);
+                roomBox.setManaged(false);
+                discoveryBox.setVisible(true);
+                discoveryBox.setManaged(true);
                 Alert alert = new Alert(Alert.AlertType.INFORMATION);
                 alert.setTitle("Connection Lost");
                 alert.setHeaderText(null);
@@ -245,9 +300,13 @@ public class TetrisLobbyController {
     public void onStartMatch() {
         if (isHost) {
             double speed = getSelectedSpeedMultiplier();
+            boolean dualBlock = dualBlockCheckBox != null && dualBlockCheckBox.isSelected();
             TetrisBoardController.GAME_SPEED_MULTIPLIER = speed;
-            net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.START_GAME, String.valueOf(speed)));
-            startGameScene(true, true, isHorizontalSelected());
+            TetrisNetworkMessages.SystemMessage.Type msgType = dualBlock
+                    ? TetrisNetworkMessages.SystemMessage.Type.START_GAME_DUAL
+                    : TetrisNetworkMessages.SystemMessage.Type.START_GAME;
+            net.send(new TetrisNetworkMessages.SystemMessage(msgType, String.valueOf(speed)));
+            startGameScene(true, true, isHorizontalSelected(), dualBlock);
         }
     }
 
@@ -257,12 +316,15 @@ public class TetrisLobbyController {
             discovery.stopBroadcasting();
             discovery.stopListening();
         }
-        if (net != null) net.close();
+        if (net != null)
+            net.close();
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             Parent root = loader.load();
             statusLabel.getScene().setRoot(root);
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -272,11 +334,13 @@ public class TetrisLobbyController {
         DialogPane dialogPane = dialog.getDialogPane();
         try {
             dialogPane.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
-        } catch (Exception e) {}
+        } catch (Exception e) {
+        }
         dialogPane.setStyle("-fx-background-color: #1a1a3a; -fx-padding: 20px;");
-        
+
         Label titleLabel = new Label("TETRIS MASTERS RULES");
-        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: linear-gradient(to right, #4facfe, #00f2fe); -fx-padding: 0 0 15 0;");
+        titleLabel.setStyle(
+                "-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: linear-gradient(to right, #4facfe, #00f2fe); -fx-padding: 0 0 15 0;");
 
         VBox contentBox = new VBox(15);
         contentBox.setStyle("-fx-background-color: transparent;");
@@ -285,9 +349,12 @@ public class TetrisLobbyController {
         VBox rulesBox = new VBox(8);
         Label rulesHeader = new Label("Game Rules");
         rulesHeader.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #00f2fe;");
-        Label rule1 = new Label("• Objective: Arrange falling blocks to form complete horizontal lines. Completed lines are cleared and earn score.");
-        Label rule2 = new Label("• Game Over: The game ends when block pile-ups reach the top of the grid and no new block can spawn.");
-        Label rule3 = new Label("• Swap Mechanic: Colliding your block with a Power-Up (White/Magenta square) triggers an instant board swap!");
+        Label rule1 = new Label(
+                "• Objective: Arrange falling blocks to form complete horizontal lines. Completed lines are cleared and earn score.");
+        Label rule2 = new Label(
+                "• Game Over: The game ends when block pile-ups reach the top of the grid and no new block can spawn.");
+        Label rule3 = new Label(
+                "• Swap Mechanic: Colliding your block with a Power-Up (White/Magenta square) triggers an instant board swap!");
         rule1.setWrapText(true);
         rule2.setWrapText(true);
         rule3.setWrapText(true);
@@ -324,17 +391,18 @@ public class TetrisLobbyController {
         contentBox.getChildren().addAll(titleLabel, rulesBox, keysGrid);
         dialogPane.setContent(contentBox);
         dialogPane.getButtonTypes().add(ButtonType.CLOSE);
-        
+
         // Style the close button
         javafx.scene.Node closeBtn = dialogPane.lookupButton(ButtonType.CLOSE);
         if (closeBtn != null) {
-            closeBtn.setStyle("-fx-background-color: linear-gradient(to right, #4facfe, #00f2fe); -fx-text-fill: white; -fx-font-weight: bold;");
+            closeBtn.setStyle(
+                    "-fx-background-color: linear-gradient(to right, #4facfe, #00f2fe); -fx-text-fill: white; -fx-font-weight: bold;");
         }
 
         dialog.showAndWait();
     }
 
-    private void startGameScene(boolean networked, boolean host, boolean horizontal) {
+    private void startGameScene(boolean networked, boolean host, boolean horizontal, boolean dualBlockMode) {
         if (discovery != null) {
             discovery.stopBroadcasting();
             discovery.stopListening();
@@ -346,12 +414,15 @@ public class TetrisLobbyController {
             TetrisBoardController controller = loader.getController();
 
             controller.setHorizontal(horizontal);
+            controller.setDualBlockMode(dualBlockMode);
 
             if (networked) {
                 controller.setNetworkSettings(networked, host, net, playerName, remoteName);
             } else {
-                String p1 = (playerNameField != null && playerNameField.getText() != null && !playerNameField.getText().trim().isEmpty()) ? playerNameField.getText() : "Player 1";
-                String p2 = (player2NameField != null && player2NameField.getText() != null && !player2NameField.getText().trim().isEmpty()) ? player2NameField.getText() : "Player 2";
+                String p1 = (playerNameField != null && playerNameField.getText() != null
+                        && !playerNameField.getText().trim().isEmpty()) ? playerNameField.getText() : "Player 1";
+                String p2 = (player2NameField != null && player2NameField.getText() != null
+                        && !player2NameField.getText().trim().isEmpty()) ? player2NameField.getText() : "Player 2";
                 controller.setNetworkSettings(false, false, null, p1, p2);
             }
 

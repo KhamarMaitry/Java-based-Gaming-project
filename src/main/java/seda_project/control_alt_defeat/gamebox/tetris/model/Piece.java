@@ -7,6 +7,8 @@ import java.util.List;
 public class Piece {
     public record Point(int x, int y) {}
 
+    public enum SpecialType { NORMAL, BOMB, LINE_CLEARER }
+
     public static class PieceShape {
         public final Point[] shape;
         public final Color color;
@@ -29,9 +31,13 @@ public class Piece {
         ));
 
         public static final List<PieceShape> CUSTOM_SHAPES = new ArrayList<>();
+        
+        public static final PieceShape BOMB_SHAPE = new PieceShape(new Point[]{new Point(0,0)}, Color.DARKGRAY, false);
+        public static final PieceShape LINE_CLEARER_SHAPE = new PieceShape(new Point[]{new Point(0,0)}, Color.SILVER, false);
     }
 
     public PieceShape shapeData;
+    public SpecialType specialType = SpecialType.NORMAL;
     public int x, y;
     public Point[] blocks;
 

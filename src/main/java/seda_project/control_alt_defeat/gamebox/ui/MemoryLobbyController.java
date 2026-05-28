@@ -3,11 +3,11 @@ package seda_project.control_alt_defeat.gamebox.ui;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
+
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -18,28 +18,42 @@ import java.util.List;
 
 public class MemoryLobbyController {
 
-    @FXML private TextField playerNameField;
-    @FXML private RadioButton localModeRadio;
-    @FXML private RadioButton networkModeRadio;
-    @FXML private VBox networkConfigBox;
-    @FXML private RadioButton hostRadio;
-    @FXML private RadioButton joinRadio;
-    @FXML private TextField ipAddressField;
-    @FXML private HBox hostAddressBox;
-    @FXML private Label hostAddressLabel;
-    @FXML private HBox joinAddressBox;
-    @FXML private ComboBox<Integer> deckSizeCombo;
-    @FXML private TextField matchSizeField;
-    @FXML private Button startBtn;
-    @FXML private Label statusLabel;
+    @FXML
+    private TextField playerNameField;
+    @FXML
+    private RadioButton localModeRadio;
+    @FXML
+    private RadioButton networkModeRadio;
+    @FXML
+    private VBox networkConfigBox;
+    @FXML
+    private RadioButton hostRadio;
+    @FXML
+    private RadioButton joinRadio;
+    @FXML
+    private TextField ipAddressField;
+    @FXML
+    private HBox hostAddressBox;
+    @FXML
+    private Label hostAddressLabel;
+    @FXML
+    private HBox joinAddressBox;
+    @FXML
+    private ComboBox<Integer> deckSizeCombo;
+    @FXML
+    private TextField matchSizeField;
+    @FXML
+    private Button startBtn;
+    @FXML
+    private Label statusLabel;
 
     @FXML
     public void initialize() {
         // Mode toggle listener
         javafx.beans.value.ChangeListener<Boolean> modeListener = (obs, oldVal, newVal) -> {
             boolean isNetwork = networkModeRadio.isSelected();
-            boolean isJoin   = joinRadio.isSelected();
-            boolean isHost   = hostRadio.isSelected();
+            boolean isJoin = joinRadio.isSelected();
+            boolean isHost = hostRadio.isSelected();
 
             networkConfigBox.setDisable(!isNetwork);
             if (isNetwork && isJoin) {
@@ -79,15 +93,18 @@ public class MemoryLobbyController {
     private void updateDeckSizeOptions(String kStr) {
         try {
             int k = Integer.parseInt(kStr);
-            if (k < 1 || k > 45) return;
+            if (k < 1 || k > 45)
+                return;
             Integer currentSelected = deckSizeCombo.getValue();
             deckSizeCombo.getItems().clear();
             List<Integer> validDeckSizes = new ArrayList<>();
             int maxI = 45 / k;
             if (maxI >= 1) {
                 validDeckSizes.add(k);
-                if (maxI >= 3) validDeckSizes.add(k * ((1 + maxI) / 2));
-                if (maxI >= 2) validDeckSizes.add(k * maxI);
+                if (maxI >= 3)
+                    validDeckSizes.add(k * ((1 + maxI) / 2));
+                if (maxI >= 2)
+                    validDeckSizes.add(k * maxI);
             }
             deckSizeCombo.getItems().addAll(validDeckSizes);
             if (currentSelected != null && validDeckSizes.contains(currentSelected)) {
@@ -95,18 +112,21 @@ public class MemoryLobbyController {
             } else if (!validDeckSizes.isEmpty()) {
                 deckSizeCombo.getSelectionModel().select(0);
             }
-        } catch (NumberFormatException e) { /* ignore */ }
+        } catch (NumberFormatException e) {
+            /* ignore */ }
     }
 
     @FXML
     public void onStartClick() {
         boolean isLocal = localModeRadio.isSelected();
-        boolean isHost  = hostRadio.isSelected();
-        String ip       = ipAddressField.getText();
-        Integer deckSize   = deckSizeCombo.getValue();
+        boolean isHost = hostRadio.isSelected();
+        String ip = ipAddressField.getText();
+        Integer deckSize = deckSizeCombo.getValue();
         Integer matchSizeK = null;
-        try { matchSizeK = Integer.parseInt(matchSizeField.getText()); }
-        catch (NumberFormatException ignored) {}
+        try {
+            matchSizeK = Integer.parseInt(matchSizeField.getText());
+        } catch (NumberFormatException ignored) {
+        }
 
         if (deckSize == null || matchSizeK == null || matchSizeK < 1 || matchSizeK > 45) {
             statusLabel.setText("Please select valid deck size and K value (1–45).");
@@ -131,20 +151,27 @@ public class MemoryLobbyController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/MainMenu.fxml"));
             Parent root = loader.load();
             startBtn.getScene().setRoot(root);
-        } catch (IOException e) { e.printStackTrace(); }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     private String getLocalIpAddress() {
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (ni.isLoopback() || !ni.isUp()) continue;
+                if (ni.isLoopback() || !ni.isUp())
+                    continue;
                 for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
                     if (!addr.isLoopbackAddress() && addr.getHostAddress().indexOf(':') == -1)
                         return addr.getHostAddress();
                 }
             }
-        } catch (SocketException ignored) {}
-        try { return InetAddress.getLocalHost().getHostAddress(); }
-        catch (Exception e) { return "127.0.0.1"; }
+        } catch (SocketException ignored) {
+        }
+        try {
+            return InetAddress.getLocalHost().getHostAddress();
+        } catch (Exception e) {
+            return "127.0.0.1";
+        }
     }
 }
