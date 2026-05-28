@@ -24,9 +24,11 @@ public class TetrisLobbyController {
 
     @FXML private ToggleGroup modeGroup;
     @FXML private ToggleGroup speedGroup;
+    @FXML private ToggleGroup orientationGroup;
     @FXML private RadioButton speedSlowRadio;
     @FXML private RadioButton speedNormalRadio;
     @FXML private RadioButton speedFastRadio;
+    @FXML private RadioButton horizontalModeRadio;
     @FXML private Button playLocalBtn;
     @FXML private Button hostLanBtn;
     @FXML private Button scanGamesBtn;
@@ -71,10 +73,14 @@ public class TetrisLobbyController {
         return 1.0;
     }
 
+    private boolean isHorizontalSelected() {
+        return horizontalModeRadio != null && horizontalModeRadio.isSelected();
+    }
+
     @FXML
     public void onLocalPlay() {
         TetrisBoardController.GAME_SPEED_MULTIPLIER = getSelectedSpeedMultiplier();
-        startGameScene(false, false);
+        startGameScene(false, false, isHorizontalSelected());
     }
 
     @FXML
@@ -215,7 +221,7 @@ public class TetrisLobbyController {
                     } catch (Exception e) {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
                     }
-                    startGameScene(true, false);
+                    startGameScene(true, false, isHorizontalSelected());
                 }
             }
         };
@@ -241,7 +247,7 @@ public class TetrisLobbyController {
             double speed = getSelectedSpeedMultiplier();
             TetrisBoardController.GAME_SPEED_MULTIPLIER = speed;
             net.send(new TetrisNetworkMessages.SystemMessage(TetrisNetworkMessages.SystemMessage.Type.START_GAME, String.valueOf(speed)));
-            startGameScene(true, true);
+            startGameScene(true, true, isHorizontalSelected());
         }
     }
 
@@ -328,7 +334,7 @@ public class TetrisLobbyController {
         dialog.showAndWait();
     }
 
-    private void startGameScene(boolean networked, boolean host) {
+    private void startGameScene(boolean networked, boolean host, boolean horizontal) {
         if (discovery != null) {
             discovery.stopBroadcasting();
             discovery.stopListening();
@@ -338,6 +344,8 @@ public class TetrisLobbyController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/TetrisBoard.fxml"));
             Parent root = loader.load();
             TetrisBoardController controller = loader.getController();
+
+            controller.setHorizontal(horizontal);
 
             if (networked) {
                 controller.setNetworkSettings(networked, host, net, playerName, remoteName);
