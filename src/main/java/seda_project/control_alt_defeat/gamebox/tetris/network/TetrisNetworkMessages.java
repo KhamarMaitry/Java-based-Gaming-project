@@ -12,7 +12,7 @@ public class TetrisNetworkMessages {
     
     public static class SystemMessage implements Serializable {
 
-        public enum Type { START_GAME, START_GAME_DUAL, SET_NAME }
+        public enum Type { START_GAME, START_GAME_DUAL, SET_NAME, SET_ORIENTATION }
         public Type type;
         public String payload;
         public SystemMessage(Type type, String payload) { this.type = type; this.payload = payload; }

@@ -19,22 +19,21 @@ public class TetrisGame {
     public Piece currentPiece2 = null;
     public boolean dualBlockMode = false;
 
-    /** When non-null, the next spawnPiece() call will use this piece instead of a random one. */
     public Piece forcedNextPiece = null;
 
-    /** Set by applyPowerUpEffect to signal what event just occurred (read & cleared by controller). */
     public String lastStatusMessage = null;
 
-    // Status effects expiration timestamps
     public long speedUpOpponentUntil = 0;
     public long slowDownSelfUntil = 0;
     public long delaySelfRotationUntil = 0;
+
+    public volatile boolean delayedRotationPending = false;
+    public volatile boolean delayedRotation2Pending = false;
 
     public Runnable onStateChanged;
     private TetrisGame opponentGame;
     private Random random = new Random();
 
-    // Power-up types that continue spawning for the surviving player after the opponent's game ends
     private static final PowerUp.Type[] SURVIVOR_TYPES = {
         PowerUp.Type.SLOW_DOWN_PLAYER,
         PowerUp.Type.DELAY_PLAYER_ROTATION
@@ -82,7 +81,6 @@ public class TetrisGame {
             gameOver = true;
         }
 
-        // Clean up buried power-ups so they don't count towards the limit
         activePowerUps.removeIf(p -> p.getY() < board.height && board.getGrid()[p.getY()][p.getX()] != null);
 
         // Spawn power-ups
@@ -100,7 +98,6 @@ public class TetrisGame {
                 if (!exists) {
                     PowerUp.Type type;
                     if (opponentGameOver) {
-                        // After opponent's game ends, only spawn survivor-friendly power-ups
                         type = SURVIVOR_TYPES[random.nextInt(SURVIVOR_TYPES.length)];
                     } else {
                         type = PowerUp.Type.values()[random.nextInt(PowerUp.Type.values().length)];
@@ -114,8 +111,6 @@ public class TetrisGame {
     public void setOpponentGameOver(boolean over) {
         this.opponentGameOver = over;
         if (over) {
-            // Remove power-ups irrelevant to single-player continuation;
-            // keep only the ones that affect the surviving player's own speed/rotation
             activePowerUps.removeIf(pu ->
                 pu.getType() != PowerUp.Type.SLOW_DOWN_PLAYER &&
                 pu.getType() != PowerUp.Type.DELAY_PLAYER_ROTATION
@@ -371,11 +366,15 @@ public class TetrisGame {
     }
 
     public void rotateWithDelay(long delayMs) {
+        // Ignore if a delayed rotation is already queued (key held down)
+        if (delayedRotationPending) return;
+        delayedRotationPending = true;
         new Thread(() -> {
             try {
                 Thread.sleep(delayMs);
             } catch (InterruptedException e) {}
             javafx.application.Platform.runLater(() -> {
+                delayedRotationPending = false;
                 if (!gameOver) {
                     rotate();
                     if (onStateChanged != null) {
@@ -421,9 +420,13 @@ public class TetrisGame {
     }
 
     public void rotateWithDelay2(long delayMs) {
+        // Ignore if a delayed rotation is already queued (key held down)
+        if (delayedRotation2Pending) return;
+        delayedRotation2Pending = true;
         new Thread(() -> {
             try { Thread.sleep(delayMs); } catch (InterruptedException e) {}
             javafx.application.Platform.runLater(() -> {
+                delayedRotation2Pending = false;
                 if (!gameOver) {
                     rotate2();
                     if (onStateChanged != null) onStateChanged.run();
