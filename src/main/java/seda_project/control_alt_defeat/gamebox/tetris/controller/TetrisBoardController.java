@@ -41,10 +41,6 @@ public class TetrisBoardController {
     private String localName = "Player 1";
     private String remoteName = "Player 2";
 
-    /**
-     * When true, boards are rendered horizontally (rotated 90°). Controls are NOT
-     * remapped.
-     */
     private boolean isHorizontal = false;
     private boolean isDualBlockMode = false;
 
@@ -56,6 +52,15 @@ public class TetrisBoardController {
         this.isDualBlockMode = dualBlockMode;
         p1Game.dualBlockMode = dualBlockMode;
         p2Game.dualBlockMode = dualBlockMode;
+        if (dualBlockMode) {
+
+            p1Game.currentPiece = null;
+            p1Game.currentPiece2 = null;
+            p1Game.spawnPiece();
+            p2Game.currentPiece = null;
+            p2Game.currentPiece2 = null;
+            p2Game.spawnPiece();
+        }
     }
 
     private String getP1Name() {
@@ -82,14 +87,14 @@ public class TetrisBoardController {
         if (isNetworked) {
             if (isHost) {
                 if (p1NameLabel != null)
-                    p1NameLabel.setText(this.localName + " (W/A/S/D)");
+                    p1NameLabel.setText(this.localName);
                 if (p2NameLabel != null)
-                    p2NameLabel.setText(this.remoteName + " (Arrows)");
+                    p2NameLabel.setText(this.remoteName);
             } else {
                 if (p1NameLabel != null)
-                    p1NameLabel.setText(this.remoteName + " (W/A/S/D)");
+                    p1NameLabel.setText(this.remoteName);
                 if (p2NameLabel != null)
-                    p2NameLabel.setText(this.localName + " (Arrows)");
+                    p2NameLabel.setText(this.localName);
             }
 
             net.onDisconnect = (msg) -> {
@@ -213,7 +218,7 @@ public class TetrisBoardController {
             switch (event.getCode()) {
                 case W -> {
                     if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                        p1Game.rotateWithDelay(500);
+                        p1Game.rotateWithDelay(1000);
                     } else {
                         p1Game.rotate();
                     }
@@ -224,7 +229,7 @@ public class TetrisBoardController {
 
                 case UP -> {
                     if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                        p2Game.rotateWithDelay(500);
+                        p2Game.rotateWithDelay(1000);
                     } else {
                         p2Game.rotate();
                     }
@@ -244,7 +249,7 @@ public class TetrisBoardController {
                 switch (event.getCode()) {
                     case W -> {
                         if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                            p1Game.rotateWithDelay(500);
+                            p1Game.rotateWithDelay(1000);
                         } else {
                             p1Game.rotate();
                         }
@@ -256,7 +261,7 @@ public class TetrisBoardController {
                     case UP -> {
                         if (p1Game.dualBlockMode) {
                             if (p1Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                                p1Game.rotateWithDelay2(500);
+                                p1Game.rotateWithDelay2(1000);
                             } else {
                                 p1Game.rotate2();
                             }
@@ -293,12 +298,6 @@ public class TetrisBoardController {
         }
     }
 
-    // ─── Status Messages ─────────────────────────────────────────────────────────
-
-    /**
-     * Reads lastStatusMessage from both games and shows a player-name-aware
-     * notification on the statusLabel for ~2.5 seconds.
-     */
     private void processStatusMessages() {
         String msg = null;
 
@@ -310,7 +309,7 @@ public class TetrisBoardController {
             String p2msg = buildStatusMessage(p2Game.lastStatusMessage, getP2Name(), getP1Name());
             p2Game.lastStatusMessage = null;
             if (p2msg != null)
-                msg = p2msg; // p2 wins if both fire simultaneously
+                msg = p2msg;
         }
 
         if (msg != null) {
@@ -338,7 +337,6 @@ public class TetrisBoardController {
         });
     }
 
-    // ─── Game Over / Swap ────────────────────────────────────────────────────────
 
     private boolean p1GameOverReported = false;
     private boolean p2GameOverReported = false;
@@ -430,7 +428,6 @@ public class TetrisBoardController {
         }
     }
 
-    /** Standard vertical rendering (original behaviour). */
     private void drawGameVertical(TetrisGame game, GraphicsContext gc, boolean inverted) {
         gc.getCanvas().setWidth(Board.WIDTH * TILE_SIZE);
         gc.getCanvas().setHeight(game.board.height * TILE_SIZE);
@@ -480,10 +477,6 @@ public class TetrisBoardController {
         }
     }
 
-    /**
-     * Horizontal rendering: board is rotated 90° — columns become rows visually.
-     * Controls unchanged.
-     */
     private void drawGameHorizontal(TetrisGame game, GraphicsContext gc, boolean inverted) {
         // Canvas: wide = board.height tiles, tall = Board.WIDTH tiles
         double canvasW = game.board.height * TILE_SIZE;
@@ -536,17 +529,10 @@ public class TetrisBoardController {
         }
     }
 
-    /**
-     * In horizontal mode:
-     * - model column (x) → screen Y axis (top = col 0, bottom = col WIDTH-1)
-     * - model row (y) → screen X axis (left = row 0 / spawn side, right = row
-     * height-1 / floor)
-     * Inverted (P2): mirror along the X axis so their "floor" is on the left.
-     */
     private void drawTileHorizontal(GraphicsContext gc, int modelX, int modelY, Color color, boolean inverted,
             int boardHeight) {
-        int screenCol; // which column on screen (horizontal position)
-        int screenRow; // which row on screen (vertical position)
+        int screenCol;
+        int screenRow;
         if (inverted) {
             screenCol = boardHeight - 1 - modelY;
             screenRow = Board.WIDTH - 1 - modelX;
@@ -586,7 +572,6 @@ public class TetrisBoardController {
         }
     }
 
-    /** Returns [baseColor, innerColor] for the given power-up type. */
     private Color[] getPowerUpColors(PowerUp.Type type) {
         return switch (type) {
             case SWAP -> new Color[] { Color.MAGENTA, Color.WHITE };
@@ -626,7 +611,7 @@ public class TetrisBoardController {
             screenRow = modelX;
         }
         gc.setFill(Color.WHITE);
-        String text = specialType == Piece.SpecialType.BOMB ? "B" : "→";
+        String text = specialType == Piece.SpecialType.BOMB ? "B" : (inverted ? "←" : "→");
         gc.fillText(text, screenCol * TILE_SIZE + 6, screenRow * TILE_SIZE + 16);
     }
 
@@ -775,15 +760,12 @@ public class TetrisBoardController {
         p1Canvas.requestFocus();
     }
 
-    // ─── Networking
-    // ───────────────────────────────────────────────────────────────
-
     private void applyActionToP2(
             seda_project.control_alt_defeat.gamebox.tetris.network.TetrisNetworkMessages.ActionMessage.Action action) {
         switch (action) {
             case ROTATE -> {
                 if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                    p2Game.rotateWithDelay(500);
+                    p2Game.rotateWithDelay(1000);
                 } else {
                     p2Game.rotate();
                 }
@@ -795,7 +777,7 @@ public class TetrisBoardController {
             case ROTATE2 -> {
                 if (p2Game.dualBlockMode) {
                     if (p2Game.delaySelfRotationUntil > System.currentTimeMillis()) {
-                        p2Game.rotateWithDelay2(500);
+                        p2Game.rotateWithDelay2(1000);
                     } else {
                         p2Game.rotate2();
                     }

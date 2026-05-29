@@ -60,6 +60,7 @@ public class TetrisLobbyController {
     private boolean isHost = false;
     private String playerName;
     private String remoteName = "Opponent";
+    private boolean remoteHorizontal = false;
 
     public void initialize() {
         discovery = new NetworkDiscovery();
@@ -261,20 +262,24 @@ public class TetrisLobbyController {
             if (msg instanceof TetrisNetworkMessages.SystemMessage sysMsg) {
                 if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.SET_NAME) {
                     remoteName = sysMsg.payload;
+                } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.SET_ORIENTATION) {
+                    remoteHorizontal = Boolean.parseBoolean(sysMsg.payload);
                 } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.START_GAME) {
                     try {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = Double.parseDouble(sysMsg.payload);
                     } catch (Exception e) {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
                     }
-                    startGameScene(true, false, isHorizontalSelected(), false);
+                    // Use host's orientation, not the client's local toggle.
+                    startGameScene(true, false, remoteHorizontal, false);
                 } else if (sysMsg.type == TetrisNetworkMessages.SystemMessage.Type.START_GAME_DUAL) {
                     try {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = Double.parseDouble(sysMsg.payload);
                     } catch (Exception e) {
                         TetrisBoardController.GAME_SPEED_MULTIPLIER = 1.0;
                     }
-                    startGameScene(true, false, isHorizontalSelected(), true);
+                    // Use host's orientation, not the client's local toggle.
+                    startGameScene(true, false, remoteHorizontal, true);
                 }
             }
         };
@@ -301,12 +306,17 @@ public class TetrisLobbyController {
         if (isHost) {
             double speed = getSelectedSpeedMultiplier();
             boolean dualBlock = dualBlockCheckBox != null && dualBlockCheckBox.isSelected();
+            boolean horizontal = isHorizontalSelected();
             TetrisBoardController.GAME_SPEED_MULTIPLIER = speed;
+            // Send orientation to client BEFORE the start message so they have it ready.
+            net.send(new TetrisNetworkMessages.SystemMessage(
+                    TetrisNetworkMessages.SystemMessage.Type.SET_ORIENTATION,
+                    String.valueOf(horizontal)));
             TetrisNetworkMessages.SystemMessage.Type msgType = dualBlock
                     ? TetrisNetworkMessages.SystemMessage.Type.START_GAME_DUAL
                     : TetrisNetworkMessages.SystemMessage.Type.START_GAME;
             net.send(new TetrisNetworkMessages.SystemMessage(msgType, String.valueOf(speed)));
-            startGameScene(true, true, isHorizontalSelected(), dualBlock);
+            startGameScene(true, true, horizontal, dualBlock);
         }
     }
 
@@ -345,7 +355,7 @@ public class TetrisLobbyController {
         VBox contentBox = new VBox(15);
         contentBox.setStyle("-fx-background-color: transparent;");
 
-        // Rules Section
+        // ── Game Rules ────────────────────────────────────────────────────────────
         VBox rulesBox = new VBox(8);
         Label rulesHeader = new Label("Game Rules");
         rulesHeader.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #00f2fe;");
@@ -360,7 +370,6 @@ public class TetrisLobbyController {
         rule3.setWrapText(true);
         rulesBox.getChildren().addAll(rulesHeader, rule1, rule2, rule3);
 
-        // Keybindings Section
         GridPane keysGrid = new GridPane();
         keysGrid.setHgap(25);
         keysGrid.setVgap(10);
@@ -388,11 +397,55 @@ public class TetrisLobbyController {
         keysGrid.add(new Label("DOWN Arrow:"), 2, 3);
         keysGrid.add(new Label("Hard Drop"), 3, 3);
 
-        contentBox.getChildren().addAll(titleLabel, rulesBox, keysGrid);
-        dialogPane.setContent(contentBox);
+        // ── Horizontal Mode ───────────────────────────────────────────────────────
+        VBox horizontalBox = new VBox(6);
+        Label horizontalHeader = new Label("Horizontal Mode");
+        horizontalHeader.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f7971e;");
+        Label horizontalDesc = new Label(
+                "• In Horizontal mode the board is rotated 90°. Gravity pulls blocks to the right for Player 1 " +
+                "and to the left for Player 2.\n" +
+                "• The key layout stays the same, A/D (or LEFT/RIGHT arrows) move the piece along the " +
+                "gravity axis, and W/UP arrow rotates it.");
+        horizontalDesc.setWrapText(true);
+        horizontalBox.getChildren().addAll(horizontalHeader, horizontalDesc);
+
+        // ── Dual Block Mode ───────────────────────────────────────────────────────
+        VBox dualBox = new VBox(6);
+        Label dualHeader = new Label("Dual Block Mode");
+        dualHeader.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #a18cd1;");
+        Label dualDesc = new Label(
+                "• In Dual Block Mode each player controls two independent falling pieces at the same time.\n" +
+                "• Player 1 / Host:   WASD → Piece 1  |  Arrow keys → Piece 2\n" +
+                "• Player 2 / Client: WASD → Piece 1  |  Arrow keys → Piece 2");
+        dualDesc.setWrapText(true);
+        dualBox.getChildren().addAll(dualHeader, dualDesc);
+
+        VBox hostNoteBox = new VBox(4);
+        Label hostNoteHeader = new Label("Orientation & Dual Block Mode");
+        hostNoteHeader.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #fda085;");
+        Label hostNoteDesc = new Label(
+                "• The game orientation (Vertical / Horizontal) and whether Dual Block Mode is enabled " +
+                "are chosen exclusively by the Host before starting the match. " +
+                "These settings are applied automatically to both players.");
+        hostNoteDesc.setWrapText(true);
+        hostNoteBox.getChildren().addAll(hostNoteHeader, hostNoteDesc);
+
+        contentBox.getChildren().addAll(titleLabel, rulesBox, keysGrid, horizontalBox, dualBox, hostNoteBox);
+
+        ScrollPane scroll = new ScrollPane(contentBox);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background: #1a1a3a; -fx-background-color: #1a1a3a;");
+        scroll.setPrefHeight(520);
+
+        dialogPane.setContent(scroll);
         dialogPane.getButtonTypes().add(ButtonType.CLOSE);
 
-        // Style the close button
+        contentBox.getChildren().forEach(node -> {
+            if (node instanceof Label lbl) {
+                lbl.setStyle(lbl.getStyle() + "-fx-text-fill: #e0e0f0;");
+            }
+        });
+
         javafx.scene.Node closeBtn = dialogPane.lookupButton(ButtonType.CLOSE);
         if (closeBtn != null) {
             closeBtn.setStyle(
