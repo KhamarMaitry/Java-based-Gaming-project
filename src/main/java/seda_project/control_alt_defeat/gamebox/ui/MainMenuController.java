@@ -16,6 +16,8 @@ public class MainMenuController {
     @FXML
     private Button tetrisBtn;
     @FXML
+    private Button hexChessBtn;
+    @FXML
     private Label statusLabel;
 
     @FXML
@@ -26,6 +28,11 @@ public class MainMenuController {
     @FXML
     public void onTetrisMastersClick() {
         navigateTo("/TetrisLobby.fxml");
+    }
+
+    @FXML
+    public void onHexChessClick() {
+        navigateTo("/HexChessLobby.fxml");
     }
 
     private void navigateTo(String fxmlPath) {
