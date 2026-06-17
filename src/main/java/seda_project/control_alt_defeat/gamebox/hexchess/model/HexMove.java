@@ -1,8 +1,6 @@
 package seda_project.control_alt_defeat.gamebox.hexchess.model;
 
-/**
- * Represents a single move in the game.
- */
+
 public record HexMove(
     HexCoord from,
     HexCoord to,

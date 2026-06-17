@@ -1,8 +1,5 @@
 package seda_project.control_alt_defeat.gamebox.hexchess.model;
 
-/**
- * Represents a hexagonal chess piece with a type and color.
- */
 public record HexPiece(PieceType type, Color color) {
 
     public enum PieceType {
