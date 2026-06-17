@@ -12,26 +12,45 @@
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="seda_project.control_alt_defeat.gamebox.hexchess.controller.HexChessController">
     <top>
-        <HBox alignment="CENTER" spacing="50.0" styleClass="top-bar">
-            <Label fx:id="player2Label" styleClass="player2-score-active" text="Black" />
-            <VBox alignment="CENTER" spacing="5.0">
+        <HBox alignment="CENTER" spacing="40.0" styleClass="top-bar">
+            <Label fx:id="player2Label" styleClass="player2-score-active" text="Black  0" />
+            <VBox alignment="CENTER" spacing="4.0">
                 <Label fx:id="statusLabel" styleClass="turn-label" text="White's Turn" />
-                <Label fx:id="checkLabel" textFill="#ff4c4c" style="-fx-font-weight: bold; -fx-font-size: 18px;" />
+                <Label fx:id="checkLabel" textFill="#ff4c4c"
+                       style="-fx-font-weight: bold; -fx-font-size: 16px;" />
             </VBox>
-            <Label fx:id="player1Label" styleClass="player1-score-active" text="White" />
+            <Label fx:id="player1Label" styleClass="player1-score-active" text="White  0" />
         </HBox>
     </top>
 
     <center>
         <VBox alignment="CENTER">
-            <!-- Canvas size provides enough room for 11 columns and rows -->
-            <Canvas fx:id="boardCanvas" width="800.0" height="800.0" onMouseClicked="#onCanvasClick" />
+            <Canvas fx:id="boardCanvas" width="550.0" height="550.0"
+                    onMouseClicked="#onCanvasClick" />
         </VBox>
     </center>
 
     <bottom>
-        <HBox alignment="CENTER" spacing="20.0" styleClass="bottom-bar">
-            <Button onAction="#onBackToMenuClick" styleClass="secondary-button" text="Quit Game" />
-        </HBox>
+        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar">
+
+            <HBox fx:id="drawOfferBox" alignment="CENTER" spacing="15.0"
+                  visible="false" managed="false"
+                  style="-fx-background-color: rgba(245,158,11,0.2); -fx-background-radius: 12; -fx-padding: 8 20 8 20;">
+                <Label text="Draw offered!"
+                       style="-fx-text-fill: #f59e0b; -fx-font-weight: bold; -fx-font-size: 15px;" />
+                <Button onAction="#onAcceptDrawClick" text="Accept"
+                        style="-fx-background-color: #16a34a; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 20; -fx-padding: 6 18 6 18;" />
+                <Button onAction="#onRejectDrawClick" text="Reject"
+                        style="-fx-background-color: #dc2626; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 20; -fx-padding: 6 18 6 18;" />
+            </HBox>
+
+            <HBox alignment="CENTER" spacing="18.0">
+                <Button onAction="#onRestartClick"  styleClass="secondary-button" text="Restart Game" />
+                <Button onAction="#onResignClick"   styleClass="resign-button"    text="Resign" />
+                <Button onAction="#onOfferDrawClick" styleClass="secondary-button" text="Offer Draw" />
+                <Button onAction="#onMainMenuClick" styleClass="secondary-button" text="Main Menu" />
+            </HBox>
+        </VBox>
     </bottom>
+
 </BorderPane>

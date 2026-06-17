@@ -24,33 +24,31 @@ public class HexBoard {
     public void setupStandardGame() {
         pieces.clear();
 
-        // White pieces (bottom, negative r)
         placeWhiteSetup();
-        
-        // Black pieces (top, positive r)
+
         placeBlackSetup();
     }
 
     private void placeWhiteSetup() {
         HexPiece.Color w = HexPiece.Color.WHITE;
-        
+
         // King & Queen
         pieces.put(new HexCoord(1, -5), new HexPiece(HexPiece.PieceType.KING, w)); // g1
         pieces.put(new HexCoord(-1, -4), new HexPiece(HexPiece.PieceType.QUEEN, w)); // e1
-        
+
         // Rooks
         pieces.put(new HexCoord(-3, -2), new HexPiece(HexPiece.PieceType.ROOK, w)); // c1
         pieces.put(new HexCoord(3, -5), new HexPiece(HexPiece.PieceType.ROOK, w)); // i1
-        
+
         // Knights
         pieces.put(new HexCoord(-2, -3), new HexPiece(HexPiece.PieceType.KNIGHT, w)); // d1
         pieces.put(new HexCoord(2, -5), new HexPiece(HexPiece.PieceType.KNIGHT, w)); // h1
-        
+
         // Bishops
         pieces.put(new HexCoord(0, -5), new HexPiece(HexPiece.PieceType.BISHOP, w)); // f1
         pieces.put(new HexCoord(0, -4), new HexPiece(HexPiece.PieceType.BISHOP, w)); // f2
         pieces.put(new HexCoord(0, -3), new HexPiece(HexPiece.PieceType.BISHOP, w)); // f3
-        
+
         // Pawns
         pieces.put(new HexCoord(-4, -1), new HexPiece(HexPiece.PieceType.PAWN, w)); // b1
         pieces.put(new HexCoord(-3, -1), new HexPiece(HexPiece.PieceType.PAWN, w)); // c2
@@ -65,24 +63,24 @@ public class HexBoard {
 
     private void placeBlackSetup() {
         HexPiece.Color b = HexPiece.Color.BLACK;
-        
+
         // King & Queen
         pieces.put(new HexCoord(1, 4), new HexPiece(HexPiece.PieceType.KING, b)); // g10
         pieces.put(new HexCoord(-1, 5), new HexPiece(HexPiece.PieceType.QUEEN, b)); // e10
-        
+
         // Rooks
         pieces.put(new HexCoord(-3, 5), new HexPiece(HexPiece.PieceType.ROOK, b)); // c8
         pieces.put(new HexCoord(3, 2), new HexPiece(HexPiece.PieceType.ROOK, b)); // i8
-        
+
         // Knights
         pieces.put(new HexCoord(-2, 5), new HexPiece(HexPiece.PieceType.KNIGHT, b)); // d9
         pieces.put(new HexCoord(2, 3), new HexPiece(HexPiece.PieceType.KNIGHT, b)); // h9
-        
+
         // Bishops
         pieces.put(new HexCoord(0, 3), new HexPiece(HexPiece.PieceType.BISHOP, b)); // f9
         pieces.put(new HexCoord(0, 4), new HexPiece(HexPiece.PieceType.BISHOP, b)); // f10
         pieces.put(new HexCoord(0, 5), new HexPiece(HexPiece.PieceType.BISHOP, b)); // f11
-        
+
         // Pawns
         pieces.put(new HexCoord(-4, 5), new HexPiece(HexPiece.PieceType.PAWN, b)); // b7
         pieces.put(new HexCoord(-3, 4), new HexPiece(HexPiece.PieceType.PAWN, b)); // c7
@@ -122,12 +120,11 @@ public class HexBoard {
     public Map<HexCoord, HexPiece> getPieces() {
         return pieces;
     }
-    
+
     public Set<HexCoord> getValidCells() {
         return validCells;
     }
 
-    /** Find the king of the given color. */
     public HexCoord findKing(HexPiece.Color color) {
         for (Map.Entry<HexCoord, HexPiece> entry : pieces.entrySet()) {
             if (entry.getValue().type() == HexPiece.PieceType.KING && entry.getValue().color() == color) {
@@ -141,5 +138,19 @@ public class HexBoard {
         HexBoard b = new HexBoard();
         b.pieces.putAll(this.pieces);
         return b;
+    }
+
+    public String boardStateKey() {
+        StringBuilder sb = new StringBuilder();
+        pieces.entrySet().stream()
+                .sorted(java.util.Comparator.comparingInt((Map.Entry<HexCoord, HexPiece> e) -> e.getKey().q())
+                        .thenComparingInt(e -> e.getKey().r()))
+                .forEach(e -> {
+                    HexCoord c = e.getKey();
+                    HexPiece p = e.getValue();
+                    sb.append(c.q()).append(',').append(c.r()).append(':')
+                            .append(p.color().name().charAt(0)).append(p.type().name().charAt(0)).append(';');
+                });
+        return sb.toString();
     }
 }

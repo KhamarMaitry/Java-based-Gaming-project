@@ -200,6 +200,33 @@
     -fx-effect: dropshadow(three-pass-box, rgba(0, 242, 254, 0.4), 10, 0, 0, 2);
 }
 
+/* Resign button – red variant of secondary */
+.resign-button {
+    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-border-color: #ff4444;
+    -fx-border-radius: 25px;
+    -fx-border-width: 2px;
+    -fx-text-fill: #ff4444;
+    -fx-effect: none;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 26px;
+    -fx-cursor: hand;
+}
+
+.resign-button:hover {
+    -fx-background-color: rgba(255, 68, 68, 0.25);
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 68, 68, 0.5), 10, 0, 0, 2);
+}
+
+/* Draw offer panel accent */
+.draw-offer-box {
+    -fx-background-color: rgba(245, 158, 11, 0.18);
+    -fx-background-radius: 12px;
+    -fx-padding: 8 20 8 20;
+}
+
+
 /* Inputs */
 .text-field {
     -fx-background-color: rgba(255, 255, 255, 0.95);
