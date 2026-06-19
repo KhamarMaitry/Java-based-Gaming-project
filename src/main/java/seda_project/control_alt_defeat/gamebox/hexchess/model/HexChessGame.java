@@ -47,6 +47,17 @@ public class HexChessGame {
         recordPosition();
     }
 
+    /**
+     * Simulation-only constructor used by {@link HexChessBot}.
+     * Creates a game from a pre-built board snapshot without full initialisation.
+     */
+    HexChessGame(HexBoard board, HexPiece.Color turn) {
+        this.board = board;
+        this.currentTurn = turn;
+        this.moveHistory = new ArrayList<>();
+        recordPosition();
+    }
+
     public HexBoard getBoard() {
         return board;
     }
@@ -225,6 +236,14 @@ public class HexChessGame {
     }
 
     public void resetGame() {
+        resetGame(0.0, 0.0);
+    }
+
+    /**
+     * Reset the board but carry cumulative scores forward.
+     * Used when restarting after a completed game so session totals are preserved.
+     */
+    public void resetGame(double whiteCarry, double blackCarry) {
         board = new HexBoard();
         board.setupStandardGame();
         currentTurn = HexPiece.Color.WHITE;
@@ -235,6 +254,8 @@ public class HexChessGame {
         gameResult = GameResult.ONGOING;
         resultWinner = null;
         lastMove = null;
+        whiteScore = whiteCarry;
+        blackScore = blackCarry;
         recordPosition();
         if (onStateChanged != null)
             onStateChanged.run();
