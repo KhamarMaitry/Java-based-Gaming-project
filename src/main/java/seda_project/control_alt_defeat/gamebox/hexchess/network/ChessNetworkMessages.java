@@ -28,9 +28,7 @@ public class ChessNetworkMessages {
             RESIGN,
             OFFER_DRAW,
             ACCEPT_DRAW,
-            REJECT_DRAW,
-            REQUEST_RESTART,
-            ACCEPT_RESTART
+            REJECT_DRAW
         }
         public Type type;
         public String payload;
