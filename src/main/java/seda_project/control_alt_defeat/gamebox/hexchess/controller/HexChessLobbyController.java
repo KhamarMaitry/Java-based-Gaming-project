@@ -30,6 +30,8 @@ public class HexChessLobbyController {
     @FXML
     private Button playLocalBtn;
     @FXML
+    private Button playBotBtn;
+    @FXML
     private Button hostLanBtn;
     @FXML
     private Button scanGamesBtn;
@@ -77,6 +79,8 @@ public class HexChessLobbyController {
             playerNameField.setDisable(isLocal);
         if (playLocalBtn != null)
             playLocalBtn.setDisable(!isLocal);
+        if (playBotBtn != null)
+            playBotBtn.setDisable(!isLocal);
 
         if (hostLanBtn != null) {
             hostLanBtn.setDisable(isLocal || (scanGamesBtn != null && "Stop Scanning".equals(scanGamesBtn.getText())));
@@ -106,6 +110,27 @@ public class HexChessLobbyController {
 
             controller.initData(p1, p2);
             player1Name.getScene().setRoot(root);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    public void onPlayBotClick() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/HexChessBoard.fxml"));
+            Parent root = loader.load();
+            HexChessController controller = loader.getController();
+
+            String humanName = (player1Name != null && !player1Name.getText().isBlank())
+                    ? player1Name.getText()
+                    : "Player";
+
+            controller.initBotData(humanName);
+
+            // Use the first available scene node for the scene transition
+            javafx.scene.Node ref = player1Name != null ? player1Name : player2Name;
+            if (ref != null) ref.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
         }
