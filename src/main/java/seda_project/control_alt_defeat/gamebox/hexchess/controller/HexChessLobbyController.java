@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
+import seda_project.control_alt_defeat.gamebox.hexchess.model.HexChessBot;
 import seda_project.control_alt_defeat.gamebox.hexchess.network.ChessNetworkDiscovery;
 import seda_project.control_alt_defeat.gamebox.hexchess.network.ChessNetworkManager;
 import seda_project.control_alt_defeat.gamebox.hexchess.network.ChessNetworkMessages;
@@ -41,6 +42,16 @@ public class HexChessLobbyController {
     private ListView<ChessNetworkDiscovery.HostInfo> hostListView;
     @FXML
     private Label statusLabel;
+
+    // Bot difficulty radio buttons
+    @FXML
+    private RadioButton easyRadio;
+    @FXML
+    private RadioButton mediumRadio;
+    @FXML
+    private RadioButton hardRadio;
+    @FXML
+    private ToggleGroup difficultyGroup;
 
     @FXML
     private VBox roomBox;
@@ -126,14 +137,22 @@ public class HexChessLobbyController {
                     ? player1Name.getText()
                     : "Player";
 
-            controller.initBotData(humanName);
+            controller.initBotData(humanName, getSelectedDifficulty());
 
-            // Use the first available scene node for the scene transition
             javafx.scene.Node ref = player1Name != null ? player1Name : player2Name;
-            if (ref != null) ref.getScene().setRoot(root);
+            if (ref != null)
+                ref.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    private HexChessBot.Difficulty getSelectedDifficulty() {
+        if (easyRadio != null && easyRadio.isSelected())
+            return HexChessBot.Difficulty.EASY;
+        if (hardRadio != null && hardRadio.isSelected())
+            return HexChessBot.Difficulty.HARD;
+        return HexChessBot.Difficulty.MEDIUM;
     }
 
     @FXML

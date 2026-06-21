@@ -4,63 +4,134 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Simple chess bot for Hexagonal Chess.
- *
- * Priority order when choosing a move:
- *  1. Play a mate-in-one (any move that immediately checkmates the opponent).
- *  2. Avoid moves that allow the opponent to reply with a mate-in-one,
- *     UNLESS there is only one legal move total (then play it regardless).
- *  3. Among the remaining safe moves, pick one at random.
- *
- * All moves returned are guaranteed to be fully legal (no illegal moves played).
- */
 public class HexChessBot {
+
+    public enum Difficulty {
+        EASY, MEDIUM, HARD
+    }
 
     private static final Random RNG = new Random();
 
-    /**
-     * Compute the best move for {@code botColor} given the current game state.
-     *
-     * @param game     the current game (not modified by this call)
-     * @param botColor the side the bot is playing
-     * @return the chosen legal {@link HexMove}, or {@code null} if there are none
-     */
     public static HexMove chooseMove(HexChessGame game, HexPiece.Color botColor) {
+        return chooseMove(game, botColor, Difficulty.MEDIUM);
+    }
+
+    public static HexMove chooseMove(HexChessGame game,
+            HexPiece.Color botColor,
+            Difficulty difficulty) {
         List<HexMove> allLegal = getAllLegalMoves(game, botColor);
 
         if (allLegal.isEmpty()) {
             return null;
         }
 
-        // 1 – Look for a move that immediately checkmates the opponent
+        return switch (difficulty) {
+            case EASY -> chooseEasy(allLegal);
+            case MEDIUM -> chooseMedium(game, botColor, allLegal);
+            case HARD -> chooseHard(game, botColor, allLegal);
+        };
+    }
+
+    private static HexMove chooseEasy(List<HexMove> allLegal) {
+        return allLegal.get(RNG.nextInt(allLegal.size()));
+    }
+
+    private static HexMove chooseMedium(HexChessGame game,
+            HexPiece.Color botColor,
+            List<HexMove> allLegal) {
+
         HexMove mateInOne = findMateInOne(game, botColor, allLegal);
-        if (mateInOne != null) {
+        if (mateInOne != null)
             return mateInOne;
-        }
 
-        // 2 – If there is only one legal move, play it regardless of consequences
-        if (allLegal.size() == 1) {
+        if (allLegal.size() == 1)
             return allLegal.get(0);
-        }
 
-        // 3 – Filter out moves that allow the opponent to deliver mate in one
-        List<HexMove> safeMoves = filterOutMateInOneExposure(game, botColor, allLegal);
+        List<HexMove> safe = filterOutMateInOneExposure(game, botColor, allLegal);
+        List<HexMove> candidates = safe.isEmpty() ? allLegal : safe;
 
-        // If every move leads to mate exposure, fall back to the full list
-        List<HexMove> candidates = safeMoves.isEmpty() ? allLegal : safeMoves;
-
-        // 4 – Pick a random move from the safe candidates
         return candidates.get(RNG.nextInt(candidates.size()));
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
+    private static HexMove chooseHard(HexChessGame game,
+            HexPiece.Color botColor,
+            List<HexMove> allLegal) {
 
-    /**
-     * Collect every legal move for {@code color} across the whole board.
-     */
+        HexMove mateInOne = findMateInOne(game, botColor, allLegal);
+        if (mateInOne != null)
+            return mateInOne;
+
+        if (allLegal.size() == 1)
+            return allLegal.get(0);
+
+        List<HexMove> safe = filterOutMateInOneExposure(game, botColor, allLegal);
+        List<HexMove> candidates = safe.isEmpty() ? allLegal : safe;
+
+        return scoreBest(game, botColor, candidates);
+    }
+
+    private static HexMove scoreBest(HexChessGame game,
+            HexPiece.Color botColor,
+            List<HexMove> candidates) {
+        HexMove best = null;
+        int bestScore = Integer.MIN_VALUE;
+
+        for (HexMove move : candidates) {
+            int score = 0;
+
+            if (move.isCapture() && move.capturedPiece() != null) {
+                score += pieceValue(move.capturedPiece());
+            }
+
+            int aq = Math.abs(move.to().q());
+            int ar = Math.abs(move.to().r());
+            if (aq <= 1 && ar <= 1)
+                score += 3;
+
+            HexChessGame afterMove = simulateMove(game, move);
+            if (isSquareAttackedBy(afterMove, move.to(), botColor.opposite())) {
+
+                HexPiece moving = game.getBoard().getPiece(move.from());
+                if (moving != null)
+                    score -= pieceValue(moving) / 2;
+            }
+
+            if (score > bestScore || (score == bestScore && RNG.nextBoolean())) {
+                bestScore = score;
+                best = move;
+            }
+        }
+
+        return best != null ? best : candidates.get(RNG.nextInt(candidates.size()));
+    }
+
+    private static int pieceValue(HexPiece piece) {
+        return switch (piece.type()) {
+            case QUEEN -> 90;
+            case ROOK -> 50;
+            case BISHOP -> 30;
+            case KNIGHT -> 30;
+            case PAWN -> 10;
+            case KING -> 1000;
+        };
+    }
+
+    private static boolean isSquareAttackedBy(HexChessGame game,
+            HexCoord coord,
+            HexPiece.Color attacker) {
+        for (HexCoord c : game.getBoard().getValidCells()) {
+            HexPiece p = game.getBoard().getPiece(c);
+            if (p != null && p.color() == attacker) {
+                List<HexMove> moves = MoveGenerator.generatePseudoLegalMoves(game.getBoard(), c);
+                for (HexMove m : moves) {
+                    if (m.to().equals(coord))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static List<HexMove> getAllLegalMoves(HexChessGame game, HexPiece.Color color) {
         List<HexMove> result = new ArrayList<>();
         for (HexCoord coord : game.getBoard().getValidCells()) {
@@ -72,13 +143,9 @@ public class HexChessBot {
         return result;
     }
 
-    /**
-     * Returns the first move in {@code moves} that results in the opponent being
-     * checkmated, or {@code null} if none exists.
-     */
     private static HexMove findMateInOne(HexChessGame game,
-                                          HexPiece.Color botColor,
-                                          List<HexMove> moves) {
+            HexPiece.Color botColor,
+            List<HexMove> moves) {
         HexPiece.Color opponent = botColor.opposite();
         for (HexMove move : moves) {
             if (resultsInCheckmate(game, move, opponent)) {
@@ -88,30 +155,21 @@ public class HexChessBot {
         return null;
     }
 
-    /**
-     * Simulate {@code move} on a scratch copy of the board and test whether the
-     * result is checkmate for {@code colorToCheckmate}.
-     */
     private static boolean resultsInCheckmate(HexChessGame game,
-                                               HexMove move,
-                                               HexPiece.Color colorToCheckmate) {
+            HexMove move,
+            HexPiece.Color colorToCheckmate) {
         HexChessGame copy = simulateMove(game, move);
         return copy.isCheckmate(colorToCheckmate);
     }
 
-    /**
-     * From the full list of legal moves, remove any move that lets the opponent
-     * deliver checkmate on their next turn.
-     */
     private static List<HexMove> filterOutMateInOneExposure(HexChessGame game,
-                                                              HexPiece.Color botColor,
-                                                              List<HexMove> moves) {
+            HexPiece.Color botColor,
+            List<HexMove> moves) {
         HexPiece.Color opponent = botColor.opposite();
         List<HexMove> safe = new ArrayList<>();
 
         for (HexMove move : moves) {
             HexChessGame afterMove = simulateMove(game, move);
-            // Check if the opponent can mate us on their next move
             if (!opponentHasMateInOne(afterMove, opponent)) {
                 safe.add(move);
             }
@@ -119,10 +177,6 @@ public class HexChessBot {
         return safe;
     }
 
-    /**
-     * After a move has been applied to {@code game}, check whether
-     * {@code opponent} has at least one move that checkmates the other side.
-     */
     private static boolean opponentHasMateInOne(HexChessGame game, HexPiece.Color opponent) {
         HexPiece.Color us = opponent.opposite();
         List<HexMove> opponentMoves = getAllLegalMoves(game, opponent);
@@ -134,12 +188,7 @@ public class HexChessBot {
         return false;
     }
 
-    /**
-     * Create a deep copy of the game and apply {@code move} to it, returning
-     * the resulting game state without affecting the original.
-     */
     private static HexChessGame simulateMove(HexChessGame original, HexMove move) {
-        // Build a lightweight simulation using the board's copy()
         HexBoard boardCopy = original.getBoard().copy();
         HexPiece piece = boardCopy.getPiece(move.from());
 
@@ -150,8 +199,6 @@ public class HexChessBot {
             boardCopy.setPiece(move.to(), piece);
         }
 
-        // Construct a new game from the resulting board snapshot
-        HexChessGame simGame = new HexChessGame(boardCopy, original.getCurrentTurn().opposite());
-        return simGame;
+        return new HexChessGame(boardCopy, original.getCurrentTurn().opposite());
     }
 }

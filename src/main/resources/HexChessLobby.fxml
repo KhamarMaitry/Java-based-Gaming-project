@@ -46,6 +46,20 @@
             </HBox>
         </VBox>
 
+        <!-- Bot Difficulty selector -->
+        <VBox fx:id="botDifficultyBox" alignment="CENTER" spacing="4.0">
+            <Label styleClass="subtitle-label" text="Bot Difficulty" style="-fx-font-size: 14px;" />
+            <HBox alignment="CENTER" spacing="20.0">
+                <RadioButton fx:id="easyRadio" text="Easy">
+                    <toggleGroup>
+                        <ToggleGroup fx:id="difficultyGroup" />
+                    </toggleGroup>
+                </RadioButton>
+                <RadioButton fx:id="mediumRadio" text="Medium" selected="true" toggleGroup="$difficultyGroup" />
+                <RadioButton fx:id="hardRadio"   text="Hard"   toggleGroup="$difficultyGroup" />
+            </HBox>
+        </VBox>
+
         <!-- Network player name -->
         <VBox alignment="CENTER" spacing="4.0">
             <Label styleClass="subtitle-label" text="Your Network Name" style="-fx-font-size: 14px;" />
