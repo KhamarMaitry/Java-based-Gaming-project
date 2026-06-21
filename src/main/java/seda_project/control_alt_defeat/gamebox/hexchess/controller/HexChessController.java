@@ -30,9 +30,9 @@ public class HexChessController {
     @FXML
     private Canvas boardCanvas;
     @FXML
-    private Canvas whiteCapturesCanvas;  // panel beside board – shows pieces captured by White
+    private Canvas whiteCapturesCanvas; // panel beside board – shows pieces captured by White
     @FXML
-    private Canvas blackCapturesCanvas;  // panel beside board – shows pieces captured by Black
+    private Canvas blackCapturesCanvas; // panel beside board – shows pieces captured by Black
     @FXML
     private Label player1Label; // White player
     @FXML
@@ -50,7 +50,7 @@ public class HexChessController {
     private HexCoord selectedCoord = null;
     private List<HexMove> currentLegalMoves = null;
 
-    private final double HEX_SIZE = 24.0;
+    private final double HEX_SIZE = 28.0;
     private final double HEX_WIDTH = 2 * HEX_SIZE;
     private final double HEX_HEIGHT = Math.sqrt(3) * HEX_SIZE;
 
@@ -64,11 +64,12 @@ public class HexChessController {
     private double cumulativeBlackScore = 0.0;
 
     // Network restart handshake
-    private boolean restartRequested = false;  // true when WE sent the request and are waiting
+    private boolean restartRequested = false; // true when WE sent the request and are waiting
 
     // Bot mode
     private boolean botMode = false;
     private HexPiece.Color botColor = HexPiece.Color.BLACK;
+    private HexChessBot.Difficulty botDifficulty = HexChessBot.Difficulty.MEDIUM;
     private volatile boolean botThinking = false;
     private final ExecutorService botExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "hex-chess-bot");
@@ -84,18 +85,23 @@ public class HexChessController {
         startNewGame();
     }
 
-    /**
-     * Initialise a bot game. The human always plays White; the bot plays Black.
-     *
-     * @param humanName display name for the human player
-     */
-    public void initBotData(String humanName) {
+    public void initBotData(String humanName, HexChessBot.Difficulty difficulty) {
         this.player1Name = humanName;
-        this.player2Name = "Bot";
+        this.botDifficulty = (difficulty != null) ? difficulty : HexChessBot.Difficulty.MEDIUM;
+        String diffLabel = switch (this.botDifficulty) {
+            case EASY -> "Bot (Easy)";
+            case MEDIUM -> "Bot (Medium)";
+            case HARD -> "Bot (Hard)";
+        };
+        this.player2Name = diffLabel;
         this.networked = false;
         this.botMode = true;
         this.botColor = HexPiece.Color.BLACK;
         startNewGame();
+    }
+
+    public void initBotData(String humanName) {
+        initBotData(humanName, HexChessBot.Difficulty.MEDIUM);
     }
 
     public void initNetworkData(String localName, String remoteName,
@@ -119,7 +125,6 @@ public class HexChessController {
         updateUI();
     }
 
-    /** Restart preserving cumulative session scores. */
     private void doRestart() {
         double ws = game.getWhiteScore();
         double bs = game.getBlackScore();
@@ -191,7 +196,7 @@ public class HexChessController {
                 showInfo("Draw offer was rejected.");
             }
             case REQUEST_RESTART -> {
-                // The remote player asked to restart – prompt us to accept
+
                 Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                         "Opponent wants to restart the game. Accept?",
                         ButtonType.YES, ButtonType.NO);
@@ -205,7 +210,7 @@ public class HexChessController {
                 }
             }
             case ACCEPT_RESTART -> {
-                // Remote accepted our restart request
+
                 doRestart();
             }
             default -> {
@@ -225,16 +230,6 @@ public class HexChessController {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Captured pieces display
-    // -------------------------------------------------------------------------
-
-    /**
-     * Collect every piece captured during the current game from move history,
-     * then render them onto the two side panels.
-     * White's panel (right): pieces White has captured (black pieces taken by White).
-     * Black's panel (left) : pieces Black has captured (white pieces taken by Black).
-     */
     private void updateCapturedPiecesDisplay() {
         List<HexPiece> capturedByWhite = new ArrayList<>();
         List<HexPiece> capturedByBlack = new ArrayList<>();
@@ -242,12 +237,10 @@ public class HexChessController {
         for (HexMove move : game.getMoveHistory()) {
             if (move.isCapture() && move.capturedPiece() != null) {
                 HexPiece captured = move.capturedPiece();
-                // The captured piece belongs to the opponent of whoever made the move.
-                // We identify the mover's color by the captured piece's color (opposite).
                 if (captured.color() == HexPiece.Color.BLACK) {
-                    capturedByWhite.add(captured);   // White captured a black piece
+                    capturedByWhite.add(captured); // White captured a black piece
                 } else {
-                    capturedByBlack.add(captured);   // Black captured a white piece
+                    capturedByBlack.add(captured); // Black captured a white piece
                 }
             }
         }
@@ -257,7 +250,8 @@ public class HexChessController {
     }
 
     private void drawCapturedPanel(Canvas canvas, List<HexPiece> pieces, HexPiece.Color capturerColor) {
-        if (canvas == null) return;
+        if (canvas == null)
+            return;
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double w = canvas.getWidth();
         double h = canvas.getHeight();
@@ -266,9 +260,9 @@ public class HexChessController {
         gc.setFill(Color.web("#12122a"));
         gc.fillRoundRect(0, 0, w, h, 12, 12);
 
-        if (pieces.isEmpty()) return;
+        if (pieces.isEmpty())
+            return;
 
-        // Sort: higher-value pieces first (Queen > Rook > Bishop > Knight > Pawn)
         pieces.sort((a, b) -> pieceValue(b) - pieceValue(a));
 
         gc.setFont(Font.font("Segoe UI Symbol", FontWeight.BOLD, 18));
@@ -292,23 +286,23 @@ public class HexChessController {
 
     private int pieceValue(HexPiece p) {
         return switch (p.type()) {
-            case QUEEN  -> 9;
-            case ROOK   -> 5;
+            case QUEEN -> 9;
+            case ROOK -> 5;
             case BISHOP -> 3;
             case KNIGHT -> 3;
-            case PAWN   -> 1;
-            case KING   -> 100;
+            case PAWN -> 1;
+            case KING -> 100;
         };
     }
 
     private String pieceSymbol(HexPiece piece) {
         return switch (piece.type()) {
-            case KING   -> piece.color() == HexPiece.Color.WHITE ? "♔" : "♚";
-            case QUEEN  -> piece.color() == HexPiece.Color.WHITE ? "♕" : "♛";
-            case ROOK   -> piece.color() == HexPiece.Color.WHITE ? "♖" : "♜";
+            case KING -> piece.color() == HexPiece.Color.WHITE ? "♔" : "♚";
+            case QUEEN -> piece.color() == HexPiece.Color.WHITE ? "♕" : "♛";
+            case ROOK -> piece.color() == HexPiece.Color.WHITE ? "♖" : "♜";
             case BISHOP -> piece.color() == HexPiece.Color.WHITE ? "♗" : "♝";
             case KNIGHT -> piece.color() == HexPiece.Color.WHITE ? "♘" : "♞";
-            case PAWN   -> piece.color() == HexPiece.Color.WHITE ? "♙" : "♟";
+            case PAWN -> piece.color() == HexPiece.Color.WHITE ? "♙" : "♟";
         };
     }
 
@@ -333,7 +327,6 @@ public class HexChessController {
             return;
         }
 
-        // Show "Bot is thinking..." when it's the bot's turn
         if (botMode && botThinking && game.getCurrentTurn() == botColor) {
             statusLabel.setText("Bot is thinking...");
             statusLabel.setStyle("-fx-text-fill: #a855f7; -fx-border-color: #a855f7;");
@@ -571,34 +564,26 @@ public class HexChessController {
         currentLegalMoves = null;
         game.makeMove(move);
 
-        // After the human moves, schedule the bot's reply
         if (botMode && !game.isGameOver() && game.getCurrentTurn() == botColor) {
             scheduleBotMove();
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Bot move scheduling
-    // -------------------------------------------------------------------------
-
-    /**
-     * Run the bot on a background thread and apply its chosen move on the
-     * JavaFX thread after a short artificial thinking delay.
-     */
     private void scheduleBotMove() {
         botThinking = true;
         botExecutor.submit(() -> {
-            HexMove chosen = HexChessBot.chooseMove(game, botColor);
-            // Small delay so the move doesn't appear instantaneous
-            try { Thread.sleep(350); } catch (InterruptedException ignored) {}
+            HexMove chosen = HexChessBot.chooseMove(game, botColor, botDifficulty);
+
+            try {
+                Thread.sleep(350);
+            } catch (InterruptedException ignored) {
+            }
             Platform.runLater(() -> {
                 botThinking = false;
                 if (chosen != null && !game.isGameOver()) {
                     selectedCoord = null;
                     currentLegalMoves = null;
                     game.makeMove(chosen);
-                    // If the bot's move leaves it still that bot's turn (shouldn't happen),
-                    // do nothing — the game-over check inside makeMove handles termination.
                 }
             });
         });

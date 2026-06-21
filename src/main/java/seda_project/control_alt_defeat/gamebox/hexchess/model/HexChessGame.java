@@ -47,10 +47,6 @@ public class HexChessGame {
         recordPosition();
     }
 
-    /**
-     * Simulation-only constructor used by {@link HexChessBot}.
-     * Creates a game from a pre-built board snapshot without full initialisation.
-     */
     HexChessGame(HexBoard board, HexPiece.Color turn) {
         this.board = board;
         this.currentTurn = turn;
@@ -239,10 +235,6 @@ public class HexChessGame {
         resetGame(0.0, 0.0);
     }
 
-    /**
-     * Reset the board but carry cumulative scores forward.
-     * Used when restarting after a completed game so session totals are preserved.
-     */
     public void resetGame(double whiteCarry, double blackCarry) {
         board = new HexBoard();
         board.setupStandardGame();
@@ -324,10 +316,8 @@ public class HexChessGame {
         long whiteCount = pieces.values().stream().filter(p -> p.color() == HexPiece.Color.WHITE).count();
         long blackCount = pieces.values().stream().filter(p -> p.color() == HexPiece.Color.BLACK).count();
 
-
         if (total == 2)
             return true;
-
 
         if (total == 3) {
             boolean hasWeakPiece = pieces.values().stream()
