@@ -47,7 +47,7 @@ public class HexChessGame {
         recordPosition();
     }
 
-    HexChessGame(HexBoard board, HexPiece.Color turn) {
+    public HexChessGame(HexBoard board, HexPiece.Color turn) {
         this.board = board;
         this.currentTurn = turn;
         this.moveHistory = new ArrayList<>();
@@ -122,7 +122,6 @@ public class HexChessGame {
 
         drawOfferedBy = null;
 
-        // Apply the move
         board.removePiece(move.from());
         if (move.isPromotion()) {
             board.setPiece(move.to(), new HexPiece(move.promotionType(), currentTurn));
@@ -133,7 +132,6 @@ public class HexChessGame {
         lastMove = move;
         moveHistory.add(move);
 
-        // Update 50-move clock
         if (move.isCapture() || piece.type() == HexPiece.PieceType.PAWN) {
             halfMoveClock = 0;
         } else {
@@ -142,10 +140,8 @@ public class HexChessGame {
 
         currentTurn = currentTurn.opposite();
 
-        // Record new position
         recordPosition();
 
-        // Check terminal conditions in priority order
         checkTerminalConditions();
 
         if (onStateChanged != null) {

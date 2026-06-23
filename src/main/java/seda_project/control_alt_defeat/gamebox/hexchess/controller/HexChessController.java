@@ -30,19 +30,19 @@ public class HexChessController {
     @FXML
     private Canvas boardCanvas;
     @FXML
-    private Canvas whiteCapturesCanvas; // panel beside board – shows pieces captured by White
+    private Canvas whiteCapturesCanvas;
     @FXML
-    private Canvas blackCapturesCanvas; // panel beside board – shows pieces captured by Black
+    private Canvas blackCapturesCanvas;
     @FXML
-    private Label player1Label; // White player
+    private Label player1Label;
     @FXML
-    private Label player2Label; // Black player
+    private Label player2Label;
     @FXML
     private Label statusLabel;
     @FXML
     private Label checkLabel;
     @FXML
-    private HBox drawOfferBox; // shown when draw is pending
+    private HBox drawOfferBox;
 
     private HexChessGame game;
     private String player1Name = "White";
@@ -59,12 +59,10 @@ public class HexChessController {
     private HexPiece.Color myColor = HexPiece.Color.WHITE;
     private ChessNetworkManager net = null;
 
-    // Cumulative session scores (persist across restarts)
     private double cumulativeWhiteScore = 0.0;
     private double cumulativeBlackScore = 0.0;
 
-    // Network restart handshake
-    private boolean restartRequested = false; // true when WE sent the request and are waiting
+    private boolean restartRequested = false;
 
     // Bot mode
     private boolean botMode = false;
@@ -110,8 +108,8 @@ public class HexChessController {
         this.isHost = host;
         this.myColor = host ? HexPiece.Color.WHITE : HexPiece.Color.BLACK;
         this.net = networkManager;
-        this.player1Name = host ? localName : remoteName; // White always player1
-        this.player2Name = host ? remoteName : localName; // Black always player2
+        this.player1Name = host ? localName : remoteName;
+        this.player2Name = host ? remoteName : localName;
 
         setupNetworkListeners();
         startNewGame();
@@ -119,6 +117,22 @@ public class HexChessController {
 
     private void startNewGame() {
         game = new HexChessGame();
+        game.onStateChanged = this::updateUI;
+        selectedCoord = null;
+        currentLegalMoves = null;
+        updateUI();
+    }
+
+    public void initCustomData(String p1Name, String p2Name, HexBoard customBoard) {
+        this.player1Name = p1Name;
+        this.player2Name = p2Name;
+        this.networked = false;
+        this.botMode = false;
+        startCustomGame(customBoard);
+    }
+
+    private void startCustomGame(HexBoard customBoard) {
+        game = new HexChessGame(customBoard, HexPiece.Color.WHITE);
         game.onStateChanged = this::updateUI;
         selectedCoord = null;
         currentLegalMoves = null;
@@ -238,9 +252,9 @@ public class HexChessController {
             if (move.isCapture() && move.capturedPiece() != null) {
                 HexPiece captured = move.capturedPiece();
                 if (captured.color() == HexPiece.Color.BLACK) {
-                    capturedByWhite.add(captured); // White captured a black piece
+                    capturedByWhite.add(captured);
                 } else {
-                    capturedByBlack.add(captured); // Black captured a white piece
+                    capturedByBlack.add(captured);
                 }
             }
         }
@@ -256,7 +270,6 @@ public class HexChessController {
         double w = canvas.getWidth();
         double h = canvas.getHeight();
 
-        // Background
         gc.setFill(Color.web("#12122a"));
         gc.fillRoundRect(0, 0, w, h, 12, 12);
 
@@ -414,7 +427,6 @@ public class HexChessController {
                 strokeHexagon(gc, cx, cy);
             }
 
-            // Selected piece highlight
             if (coord.equals(selectedCoord)) {
                 gc.setStroke(Color.CYAN);
                 gc.setLineWidth(4);
@@ -500,11 +512,9 @@ public class HexChessController {
         if (game.isGameOver())
             return;
 
-        // Block input when the bot is thinking
         if (botMode && botThinking)
             return;
 
-        // In bot mode the human always plays White; ignore clicks on bot's turn
         if (botMode && game.getCurrentTurn() == botColor)
             return;
 
@@ -673,7 +683,7 @@ public class HexChessController {
                 showInfo("Restart request already sent. Waiting for opponent...");
                 return;
             }
-            // Send a restart request to the remote player
+
             restartRequested = true;
             net.send(new ChessNetworkMessages.SystemMessage(
                     ChessNetworkMessages.SystemMessage.Type.REQUEST_RESTART, ""));
