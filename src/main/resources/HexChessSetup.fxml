@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane styleClass="main-menu-root" stylesheets="@styles.css"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="seda_project.control_alt_defeat.gamebox.hexchess.controller.HexChessSetupController">
+
+    <!-- TOP BAR -->
+    <top>
+        <VBox alignment="CENTER" spacing="4.0" styleClass="top-bar">
+            <Label fx:id="phaseLabel" text="Custom Setup – White"
+                   style="-fx-font-size: 22px; -fx-font-weight: 900; -fx-text-fill: #00f2fe;" />
+            <Label text="Drag pieces from the palette onto the board. Click Ready when done."
+                   style="-fx-font-size: 12px; -fx-text-fill: #aaaaaa;" />
+        </VBox>
+    </top>
+
+    <!-- LEFT: Piece palette -->
+    <left>
+        <VBox alignment="TOP_CENTER" spacing="0"
+              style="-fx-padding: 8 6 8 8;">
+            <Label text="Piece Palette"
+                   style="-fx-text-fill: #00f2fe; -fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 0 0 4 0;" />
+            <!-- Palette canvas: 6 rows × 72px tall, 80px wide -->
+            <Canvas fx:id="paletteCanvas" width="80.0" height="432.0"
+                    onMousePressed="#onPaletteMousePressed"
+                    onMouseDragged="#onPaletteMouseDragged"
+                    onMouseReleased="#onPaletteMouseReleased"
+                    style="-fx-cursor: hand;" />
+        </VBox>
+    </left>
+
+    <!-- RIGHT: Live counts panel -->
+    <right>
+        <VBox alignment="TOP_CENTER" spacing="6.0"
+              style="-fx-padding: 8 8 8 6;">
+            <Label text="Piece Counts"
+                   style="-fx-text-fill: #00f2fe; -fx-font-size: 12px; -fx-font-weight: bold;" />
+            <Label fx:id="countsLabel"
+                   text="Total: 0/18  Pawns: 0/9  Promo: 0/9"
+                   style="-fx-text-fill: #cccccc; -fx-font-size: 11px; -fx-font-weight: bold; -fx-wrap-text: true; -fx-max-width: 130px;" />
+            <Label text="Rules:"
+                   style="-fx-text-fill: #888888; -fx-font-size: 10px; -fx-padding: 8 0 0 0;" />
+            <Label text="• 1 King (required)"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="• 0–9 Pawns"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="• Major pieces share"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="  promotion pool"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="• 1–18 pieces total"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="• Kings not adjacent"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+        </VBox>
+    </right>
+
+    <!-- CENTER: Board canvas -->
+    <center>
+        <VBox alignment="CENTER">
+            <Canvas fx:id="boardCanvas" width="650.0" height="650.0"
+                    onMousePressed="#onBoardMousePressed"
+                    onMouseDragged="#onBoardMouseDragged"
+                    onMouseReleased="#onBoardMouseReleased"
+                    style="-fx-cursor: crosshair;" />
+        </VBox>
+    </center>
+
+    <!-- BOTTOM: Controls -->
+    <bottom>
+        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar">
+            <Label fx:id="validationLabel" text=""
+                   style="-fx-text-fill: #ff6666; -fx-font-size: 13px; -fx-font-weight: bold;" />
+            <HBox alignment="CENTER" spacing="18.0">
+                <Button onAction="#onBackClick"  styleClass="secondary-button" text="Back" />
+                <Button onAction="#onClearClick" styleClass="resign-button"    text="Clear My Pieces" />
+                <Button onAction="#onReadyClick" styleClass="button"           text="Ready ✓"
+                        style="-fx-font-size: 16px; -fx-padding: 10 30 10 30;" />
+            </HBox>
+        </VBox>
+    </bottom>
+
+</BorderPane>

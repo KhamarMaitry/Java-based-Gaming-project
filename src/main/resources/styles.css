@@ -219,6 +219,40 @@
     -fx-effect: dropshadow(three-pass-box, rgba(255, 68, 68, 0.5), 10, 0, 0, 2);
 }
 
+/* Ready / confirm button – green variant */
+.ready-button {
+    -fx-background-color: linear-gradient(to right, #22c55e, #16a34a);
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 12px 28px;
+    -fx-background-radius: 25px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(34, 197, 94, 0.35), 10, 0, 0, 4);
+}
+
+.ready-button:hover {
+    -fx-background-color: linear-gradient(to right, #4ade80, #22c55e);
+    -fx-effect: dropshadow(three-pass-box, rgba(34, 197, 94, 0.6), 15, 0, 0, 6);
+}
+
+/* Custom mode button – purple variant */
+.custom-button {
+    -fx-background-color: linear-gradient(to right, #a855f7, #6d28d9);
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 12px 28px;
+    -fx-background-radius: 25px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(three-pass-box, rgba(168, 85, 247, 0.4), 10, 0, 0, 4);
+}
+
+.custom-button:hover {
+    -fx-background-color: linear-gradient(to right, #c084fc, #7c3aed);
+    -fx-effect: dropshadow(three-pass-box, rgba(168, 85, 247, 0.6), 15, 0, 0, 6);
+}
+
 /* Draw offer panel accent */
 .draw-offer-box {
     -fx-background-color: rgba(245, 158, 11, 0.18);
