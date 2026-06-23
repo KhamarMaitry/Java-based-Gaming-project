@@ -33,6 +33,8 @@ public class HexChessLobbyController {
     @FXML
     private Button playBotBtn;
     @FXML
+    private Button customModeBtn;
+    @FXML
     private Button hostLanBtn;
     @FXML
     private Button scanGamesBtn;
@@ -43,7 +45,6 @@ public class HexChessLobbyController {
     @FXML
     private Label statusLabel;
 
-    // Bot difficulty radio buttons
     @FXML
     private RadioButton easyRadio;
     @FXML
@@ -79,19 +80,19 @@ public class HexChessLobbyController {
             return;
         boolean isLocal = localModeRadio.isSelected();
 
-        // Local panel controls
         if (player1Name != null)
             player1Name.setDisable(!isLocal);
         if (player2Name != null)
             player2Name.setDisable(!isLocal);
 
-        // Network panel buttons
         if (playerNameField != null)
             playerNameField.setDisable(isLocal);
         if (playLocalBtn != null)
             playLocalBtn.setDisable(!isLocal);
         if (playBotBtn != null)
             playBotBtn.setDisable(!isLocal);
+        if (customModeBtn != null)
+            customModeBtn.setDisable(!isLocal);
 
         if (hostLanBtn != null) {
             hostLanBtn.setDisable(isLocal || (scanGamesBtn != null && "Stop Scanning".equals(scanGamesBtn.getText())));
@@ -153,6 +154,28 @@ public class HexChessLobbyController {
         if (hardRadio != null && hardRadio.isSelected())
             return HexChessBot.Difficulty.HARD;
         return HexChessBot.Difficulty.MEDIUM;
+    }
+
+    @FXML
+    public void onCustomModeClick() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/HexChessSetup.fxml"));
+            Parent root = loader.load();
+            HexChessSetupController ctrl = loader.getController();
+
+            String p1 = (player1Name != null && !player1Name.getText().isBlank())
+                    ? player1Name.getText() : "White";
+            String p2 = (player2Name != null && !player2Name.getText().isBlank())
+                    ? player2Name.getText() : "Black";
+
+            ctrl.initSetup(p1, p2);
+
+            javafx.scene.Node ref = player1Name != null ? player1Name : player2Name;
+            if (ref != null)
+                ref.getScene().setRoot(root);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -293,7 +316,6 @@ public class HexChessLobbyController {
                     : "Waiting for Host to start...");
         }
 
-        // Exchange names
         net.send(new ChessNetworkMessages.SystemMessage(
                 ChessNetworkMessages.SystemMessage.Type.SET_NAME, playerName));
 
