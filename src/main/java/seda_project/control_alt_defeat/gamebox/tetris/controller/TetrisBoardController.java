@@ -26,6 +26,14 @@ public class TetrisBoardController {
     private Label p2ScoreLabel;
     @FXML
     private Label statusLabel;
+    @FXML
+    private javafx.scene.layout.HBox mainContainer;
+    @FXML
+    private javafx.scene.layout.VBox boardsContainer;
+    @FXML
+    private javafx.scene.layout.HBox p1Box;
+    @FXML
+    private javafx.scene.layout.HBox p2Box;
 
     private TetrisGame p1Game;
     private TetrisGame p2Game;
@@ -46,6 +54,29 @@ public class TetrisBoardController {
 
     public void setHorizontal(boolean horizontal) {
         this.isHorizontal = horizontal;
+        if (horizontal && boardsContainer != null && mainContainer != null) {
+            javafx.scene.layout.HBox horizontalBoardsContainer = new javafx.scene.layout.HBox(20);
+            horizontalBoardsContainer.setAlignment(javafx.geometry.Pos.CENTER);
+            
+            javafx.scene.layout.VBox newP2Box = new javafx.scene.layout.VBox(20);
+            newP2Box.setAlignment(javafx.geometry.Pos.CENTER);
+            newP2Box.getChildren().addAll(p2Box.getChildren());
+            p2NameLabel.setStyle("-fx-alignment: center;");
+            p2ScoreLabel.setStyle("-fx-alignment: center;");
+            
+            javafx.scene.layout.VBox newP1Box = new javafx.scene.layout.VBox(20);
+            newP1Box.setAlignment(javafx.geometry.Pos.CENTER);
+            newP1Box.getChildren().addAll(p1Box.getChildren());
+            p1NameLabel.setStyle("-fx-alignment: center;");
+            p1ScoreLabel.setStyle("-fx-alignment: center;");
+            
+            horizontalBoardsContainer.getChildren().addAll(newP2Box, newP1Box);
+            
+            int index = mainContainer.getChildren().indexOf(boardsContainer);
+            if (index != -1) {
+                mainContainer.getChildren().set(index, horizontalBoardsContainer);
+            }
+        }
     }
 
     public void setDualBlockMode(boolean dualBlockMode) {
