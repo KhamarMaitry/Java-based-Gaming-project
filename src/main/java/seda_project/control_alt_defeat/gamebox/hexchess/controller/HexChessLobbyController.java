@@ -35,6 +35,8 @@ public class HexChessLobbyController {
     @FXML
     private Button customModeBtn;
     @FXML
+    private Button customBotModeBtn;
+    @FXML
     private Button hostLanBtn;
     @FXML
     private Button scanGamesBtn;
@@ -54,6 +56,8 @@ public class HexChessLobbyController {
     @FXML
     private ToggleGroup difficultyGroup;
 
+    @FXML
+    private VBox botDifficultyBox;
     @FXML
     private VBox roomBox;
     @FXML
@@ -93,6 +97,10 @@ public class HexChessLobbyController {
             playBotBtn.setDisable(!isLocal);
         if (customModeBtn != null)
             customModeBtn.setDisable(!isLocal);
+        if (customBotModeBtn != null)
+            customBotModeBtn.setDisable(!isLocal);
+        if (botDifficultyBox != null)
+            botDifficultyBox.setDisable(!isLocal);
 
         if (hostLanBtn != null) {
             hostLanBtn.setDisable(isLocal || (scanGamesBtn != null && "Stop Scanning".equals(scanGamesBtn.getText())));
@@ -154,6 +162,26 @@ public class HexChessLobbyController {
         if (hardRadio != null && hardRadio.isSelected())
             return HexChessBot.Difficulty.HARD;
         return HexChessBot.Difficulty.MEDIUM;
+    }
+
+    @FXML
+    public void onCustomBotModeClick() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/HexChessSetup.fxml"));
+            Parent root = loader.load();
+            HexChessSetupController ctrl = loader.getController();
+
+            String p1 = (player1Name != null && !player1Name.getText().isBlank())
+                    ? player1Name.getText() : "White";
+
+            ctrl.initSetup(p1, getSelectedDifficulty());
+
+            javafx.scene.Node ref = player1Name != null ? player1Name : player2Name;
+            if (ref != null)
+                ref.getScene().setRoot(root);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML

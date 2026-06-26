@@ -38,6 +38,9 @@ public class HexChessSetupController {
 
     private String player1Name = "White";
     private String player2Name = "Black";
+    private boolean botMode = false;
+    private HexChessBot.Difficulty botDifficulty =
+            HexChessBot.Difficulty.MEDIUM;
 
 
     private HexBoard board;
@@ -49,6 +52,29 @@ public class HexChessSetupController {
     public void initSetup(String p1Name, String p2Name) {
         this.player1Name = p1Name;
         this.player2Name = p2Name;
+        this.botMode = false;
+        this.board = new HexBoard();
+        this.currentSide = HexPiece.Color.WHITE;
+        refreshUI();
+    }
+
+    /**
+     * Initialise the setup screen in Bot Mode.
+     * The player places pieces for BOTH sides; White is human, Black is bot.
+     */
+    public void initSetup(String p1Name,
+            HexChessBot.Difficulty difficulty) {
+        this.player1Name = p1Name;
+        this.botDifficulty = (difficulty != null)
+                ? difficulty
+                : HexChessBot.Difficulty.MEDIUM;
+        String diffLabel = switch (this.botDifficulty) {
+            case EASY   -> "Bot (Easy)";
+            case MEDIUM -> "Bot (Medium)";
+            case HARD   -> "Bot (Hard)";
+        };
+        this.player2Name = diffLabel;
+        this.botMode = true;
         this.board = new HexBoard();
         this.currentSide = HexPiece.Color.WHITE;
         refreshUI();
@@ -338,7 +364,11 @@ public class HexChessSetupController {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/HexChessBoard.fxml"));
             Parent root = loader.load();
             HexChessController ctrl = loader.getController();
-            ctrl.initCustomData(player1Name, player2Name, board);
+            if (botMode) {
+                ctrl.initCustomBotData(player1Name, board, botDifficulty);
+            } else {
+                ctrl.initCustomData(player1Name, player2Name, board);
+            }
             boardCanvas.getScene().setRoot(root);
         } catch (IOException e) {
             e.printStackTrace();
@@ -348,7 +378,11 @@ public class HexChessSetupController {
     private void refreshUI() {
         String side = currentSide == HexPiece.Color.WHITE ? "White" : "Black";
         String name = currentSide == HexPiece.Color.WHITE ? player1Name : player2Name;
-        phaseLabel.setText("Custom Setup – " + name + " (" + side + ")");
+        if (botMode) {
+            phaseLabel.setText("Custom Bot Mode Setup – " + name + " (" + side + ")");
+        } else {
+            phaseLabel.setText("Custom Setup – " + name + " (" + side + ")");
+        }
         drawAll();
         updateCounts();
     }

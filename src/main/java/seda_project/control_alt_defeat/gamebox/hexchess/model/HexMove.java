@@ -21,4 +21,8 @@ public record HexMove(
             HexPiece.PieceType promotionType) {
         this(from, to, isCapture, capturedPiece, true, promotionType, false);
     }
+
+    public HexMove(HexCoord from, HexCoord to, HexPiece capturedPiece, boolean isEnPassant) {
+        this(from, to, true, capturedPiece, false, null, isEnPassant);
+    }
 }

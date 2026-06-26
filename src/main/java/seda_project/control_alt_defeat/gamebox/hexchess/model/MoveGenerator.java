@@ -5,7 +5,7 @@ import java.util.List;
 
 public class MoveGenerator {
 
-    public static List<HexMove> generatePseudoLegalMoves(HexBoard board, HexCoord from) {
+    public static List<HexMove> generatePseudoLegalMoves(HexBoard board, HexCoord from, HexMove lastMove) {
         List<HexMove> moves = new ArrayList<>();
         HexPiece piece = board.getPiece(from);
         if (piece == null) return moves;
@@ -19,7 +19,7 @@ public class MoveGenerator {
             case ROOK -> generateSlidingMoves(board, from, piece, HexCoord.ROOK_DIRS, moves);
             case BISHOP -> generateSlidingMoves(board, from, piece, HexCoord.BISHOP_DIRS, moves);
             case KNIGHT -> generateKnightMoves(board, from, piece, moves);
-            case PAWN -> generatePawnMoves(board, from, piece, moves);
+            case PAWN -> generatePawnMoves(board, from, piece, moves, lastMove);
         }
 
         return moves;
@@ -75,7 +75,7 @@ public class MoveGenerator {
         }
     }
 
-    private static void generatePawnMoves(HexBoard board, HexCoord from, HexPiece piece, List<HexMove> moves) {
+    private static void generatePawnMoves(HexBoard board, HexCoord from, HexPiece piece, List<HexMove> moves, HexMove lastMove) {
         int forwardR = piece.color() == HexPiece.Color.WHITE ? 1 : -1;
 
         HexCoord forward1 = from.add(0, forwardR);
@@ -97,13 +97,25 @@ public class MoveGenerator {
             }
         }
 
-        
         HexCoord cap1 = piece.color() == HexPiece.Color.WHITE ? from.add(-1, 1) : from.add(1, -1);
         HexCoord cap2 = piece.color() == HexPiece.Color.WHITE ? from.add(1, 0) : from.add(-1, 0);
 
         checkPawnCapture(board, from, cap1, piece, moves);
         checkPawnCapture(board, from, cap2, piece, moves);
 
+        // En Passant check
+        if (lastMove != null) {
+            HexPiece lastMovedPiece = board.getPiece(lastMove.to());
+            if (lastMovedPiece != null && lastMovedPiece.type() == HexPiece.PieceType.PAWN && lastMovedPiece.color() != piece.color()) {
+                if (lastMove.from().q() == lastMove.to().q() && Math.abs(lastMove.from().r() - lastMove.to().r()) == 2) {
+                    HexCoord passedSquare = new HexCoord(lastMove.from().q(), (lastMove.from().r() + lastMove.to().r()) / 2);
+
+                    if (passedSquare.equals(cap1) || passedSquare.equals(cap2)) {
+                        moves.add(new HexMove(from, passedSquare, lastMovedPiece, true));
+                    }
+                }
+            }
+        }
     }
 
     private static void checkPawnCapture(HexBoard board, HexCoord from, HexCoord target, HexPiece piece, List<HexMove> moves) {
