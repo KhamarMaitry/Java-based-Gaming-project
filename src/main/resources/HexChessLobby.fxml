@@ -18,7 +18,6 @@
     </padding>
 
     <Label styleClass="title-label"    text="Hexagonal Chess" style="-fx-font-size: 32px;" />
-    <Label styleClass="subtitle-label" text="Glinski's Variant" style="-fx-font-size: 16px;" />
 
     <VBox fx:id="discoveryBox" styleClass="config-box" alignment="CENTER" spacing="8.0">
 
@@ -73,16 +72,22 @@
         <VBox alignment="CENTER" spacing="6.0">
             <Label styleClass="subtitle-label" text="Actions" style="-fx-font-size: 14px;"/>
             <HBox alignment="CENTER" spacing="15.0">
-                <Button fx:id="playLocalBtn" text="Play Local"  onAction="#onStartClick"    styleClass="button" prefWidth="185" />
-                <Button fx:id="playBotBtn"   text="Play vs Bot" onAction="#onPlayBotClick"  styleClass="button" prefWidth="185" />
+                <Button fx:id="playLocalBtn" text="Play Local"  onAction="#onStartClick"    styleClass="button" prefWidth="230" />
+                <Button fx:id="playBotBtn"   text="Play vs Bot" onAction="#onPlayBotClick"  styleClass="button" prefWidth="230" />
             </HBox>
             <HBox alignment="CENTER" spacing="15.0">
-                <Button fx:id="customModeBtn" text="⚙ Custom Mode (Local)"
+                <Button fx:id="customModeBtn" text="⚙ Custom Local Mode"
                         onAction="#onCustomModeClick"
                         styleClass="button"
-                        prefWidth="385"
+                        prefWidth="230"
+                        style="-fx-background-color: linear-gradient(to right,#a855f7,#6d28d9); -fx-effect: dropshadow(three-pass-box,rgba(168,85,247,0.4),10,0,0,4);" />
+                <Button fx:id="customBotModeBtn" text="⚙ Custom Bot Mode"
+                        onAction="#onCustomBotModeClick"
+                        styleClass="button"
+                        prefWidth="230"
                         style="-fx-background-color: linear-gradient(to right,#a855f7,#6d28d9); -fx-effect: dropshadow(three-pass-box,rgba(168,85,247,0.4),10,0,0,4);" />
             </HBox>
+
             <HBox alignment="CENTER" spacing="15.0">
                 <Button fx:id="hostLanBtn"    text="Host LAN Game"  onAction="#onHostGame"    styleClass="button"           prefWidth="185" />
                 <Button fx:id="scanGamesBtn"  text="Scan for Games" onAction="#onScanGames"   styleClass="secondary-button" prefWidth="185" />

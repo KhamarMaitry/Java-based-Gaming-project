@@ -64,7 +64,7 @@ public class HexChessController {
 
     private boolean restartRequested = false;
 
-    // Bot mode
+    private boolean customMode = false;
     private boolean botMode = false;
     private HexPiece.Color botColor = HexPiece.Color.BLACK;
     private HexChessBot.Difficulty botDifficulty = HexChessBot.Difficulty.MEDIUM;
@@ -79,6 +79,7 @@ public class HexChessController {
         this.player1Name = p1Name;
         this.player2Name = p2Name;
         this.networked = false;
+        this.customMode = false;
         this.botMode = false;
         startNewGame();
     }
@@ -93,6 +94,7 @@ public class HexChessController {
         };
         this.player2Name = diffLabel;
         this.networked = false;
+        this.customMode = false;
         this.botMode = true;
         this.botColor = HexPiece.Color.BLACK;
         startNewGame();
@@ -105,6 +107,7 @@ public class HexChessController {
     public void initNetworkData(String localName, String remoteName,
             boolean host, ChessNetworkManager networkManager) {
         this.networked = true;
+        this.customMode = false;
         this.isHost = host;
         this.myColor = host ? HexPiece.Color.WHITE : HexPiece.Color.BLACK;
         this.net = networkManager;
@@ -127,9 +130,33 @@ public class HexChessController {
         this.player1Name = p1Name;
         this.player2Name = p2Name;
         this.networked = false;
+        this.customMode = true;
         this.botMode = false;
         startCustomGame(customBoard);
     }
+
+    public void initCustomBotData(String humanName, HexBoard customBoard,
+            HexChessBot.Difficulty difficulty) {
+        this.botDifficulty = (difficulty != null) ? difficulty : HexChessBot.Difficulty.MEDIUM;
+        String diffLabel = switch (this.botDifficulty) {
+            case EASY   -> "Bot (Easy)";
+            case MEDIUM -> "Bot (Medium)";
+            case HARD   -> "Bot (Hard)";
+        };
+        this.player1Name = humanName;
+        this.player2Name = diffLabel;
+        this.networked = false;
+        this.customMode = true;
+        this.botMode = true;
+        this.botColor = HexPiece.Color.BLACK;
+        startCustomGame(customBoard);
+
+        if (!game.isGameOver() && game.getCurrentTurn() == botColor) {
+            scheduleBotMove();
+        }
+    }
+
+
 
     private void startCustomGame(HexBoard customBoard) {
         game = new HexChessGame(customBoard, HexPiece.Color.WHITE);
@@ -688,6 +715,24 @@ public class HexChessController {
             net.send(new ChessNetworkMessages.SystemMessage(
                     ChessNetworkMessages.SystemMessage.Type.REQUEST_RESTART, ""));
             showInfo("Restart request sent. Waiting for opponent to accept.");
+            return;
+        }
+        if (customMode) {
+            try {
+                FXMLLoader loader = new FXMLLoader(getClass().getResource("/HexChessSetup.fxml"));
+                Parent root = loader.load();
+                HexChessSetupController ctrl = loader.getController();
+
+                if (botMode) {
+                    ctrl.initSetup(player1Name, botDifficulty);
+                } else {
+                    ctrl.initSetup(player1Name, player2Name);
+                }
+
+                boardCanvas.getScene().setRoot(root);
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
             return;
         }
         doRestart();

@@ -53,7 +53,7 @@
     </center>
 
     <bottom>
-        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar">
+        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar" style="-fx-padding: 0 0 30 0;">
 
             <HBox fx:id="drawOfferBox" alignment="CENTER" spacing="15.0"
                   visible="false" managed="false"

@@ -122,7 +122,7 @@ public class HexChessBot {
         for (HexCoord c : game.getBoard().getValidCells()) {
             HexPiece p = game.getBoard().getPiece(c);
             if (p != null && p.color() == attacker) {
-                List<HexMove> moves = MoveGenerator.generatePseudoLegalMoves(game.getBoard(), c);
+                List<HexMove> moves = MoveGenerator.generatePseudoLegalMoves(game.getBoard(), c, game.getLastMove());
                 for (HexMove m : moves) {
                     if (m.to().equals(coord))
                         return true;
