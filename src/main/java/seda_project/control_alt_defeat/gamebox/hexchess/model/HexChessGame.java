@@ -95,7 +95,7 @@ public class HexChessGame {
     }
 
     public List<HexMove> getLegalMoves(HexCoord from) {
-        List<HexMove> pseudoLegalMoves = MoveGenerator.generatePseudoLegalMoves(board, from);
+        List<HexMove> pseudoLegalMoves = MoveGenerator.generatePseudoLegalMoves(board, from, lastMove);
         List<HexMove> legalMoves = new ArrayList<>();
 
         HexPiece piece = board.getPiece(from);
@@ -123,6 +123,11 @@ public class HexChessGame {
         drawOfferedBy = null;
 
         board.removePiece(move.from());
+        if (move.isEnPassant()) {
+            int backwardR = currentTurn == HexPiece.Color.WHITE ? -1 : 1;
+            board.removePiece(move.to().add(0, backwardR));
+        }
+
         if (move.isPromotion()) {
             board.setPiece(move.to(), new HexPiece(move.promotionType(), currentTurn));
         } else {
@@ -258,7 +263,7 @@ public class HexChessGame {
         for (HexCoord coord : board.getValidCells()) {
             HexPiece p = board.getPiece(coord);
             if (p != null && p.color() == oppColor) {
-                List<HexMove> pseudoMoves = MoveGenerator.generatePseudoLegalMoves(board, coord);
+                List<HexMove> pseudoMoves = MoveGenerator.generatePseudoLegalMoves(board, coord, lastMove);
                 for (HexMove m : pseudoMoves) {
                     if (m.to().equals(kingPos))
                         return true;
@@ -292,6 +297,15 @@ public class HexChessGame {
         HexPiece movedPiece = board.getPiece(move.from());
         HexPiece capturedPiece = board.getPiece(move.to());
 
+        HexCoord epCapturedLoc = null;
+        HexPiece epCapturedPiece = null;
+        if (move.isEnPassant()) {
+            int backwardR = currentTurn == HexPiece.Color.WHITE ? -1 : 1;
+            epCapturedLoc = move.to().add(0, backwardR);
+            epCapturedPiece = board.getPiece(epCapturedLoc);
+            board.removePiece(epCapturedLoc);
+        }
+
         board.removePiece(move.from());
         board.setPiece(move.to(), movedPiece);
 
@@ -299,6 +313,10 @@ public class HexChessGame {
 
         board.setPiece(move.from(), movedPiece);
         board.setPiece(move.to(), capturedPiece);
+
+        if (move.isEnPassant()) {
+            board.setPiece(epCapturedLoc, epCapturedPiece);
+        }
 
         return inCheck;
     }

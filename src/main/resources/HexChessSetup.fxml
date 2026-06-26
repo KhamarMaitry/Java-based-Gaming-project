@@ -59,13 +59,15 @@
                    style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
             <Label text="• Kings not adjacent"
                    style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
+            <Label text="• Drag &amp; drop to place"
+                   style="-fx-text-fill: #aaaaaa; -fx-font-size: 10px;" />
         </VBox>
     </right>
 
     <!-- CENTER: Board canvas -->
     <center>
         <VBox alignment="CENTER">
-            <Canvas fx:id="boardCanvas" width="650.0" height="650.0"
+            <Canvas fx:id="boardCanvas" width="650.0" height="620.0"
                     onMousePressed="#onBoardMousePressed"
                     onMouseDragged="#onBoardMouseDragged"
                     onMouseReleased="#onBoardMouseReleased"
@@ -75,7 +77,7 @@
 
     <!-- BOTTOM: Controls -->
     <bottom>
-        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar">
+        <VBox alignment="CENTER" spacing="8.0" styleClass="bottom-bar" style="-fx-padding: 0 0 10 0;">
             <Label fx:id="validationLabel" text=""
                    style="-fx-text-fill: #ff6666; -fx-font-size: 13px; -fx-font-weight: bold;" />
             <HBox alignment="CENTER" spacing="18.0">
